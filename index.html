@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#071c2c">
+<title>I miei spot</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#071c2c;--panel:#0d2d44;--panel2:#12405e;--line:#1d4561;--txt:#e8f3f8;--muted:#8fb0c2;--accent:#18c0d8;--ok:#3ecf8e;--mid:#f5c542;--bad:#ff6b4a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{display:flex;flex-direction:column;height:100dvh}
+button{font:inherit;color:inherit;border:0;border-radius:10px;background:var(--panel2);padding:10px 12px}
+button.on{background:var(--bad);color:#fff}
+input,select,textarea{font:inherit;font-size:16px;color:var(--txt);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+main{flex:1;min-height:0;position:relative}
+.view{position:absolute;inset:0;display:none;overflow:auto}
+.view.on{display:block}
+#vMap{overflow:hidden}
+#map{position:absolute;inset:0}
+#top{position:absolute;z-index:1100;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));}
+#sbar{display:flex;gap:6px;background:#fff;border-radius:14px;padding:4px;box-shadow:0 2px 10px #0007}
+#sbar button{background:transparent;color:#06283d;padding:8px 10px}
+#q{flex:1;min-width:0;border:0;background:transparent;color:#06283d;padding:8px 4px}
+#results{margin-top:6px;background:var(--panel);border-radius:12px;max-height:50vh;overflow:auto;box-shadow:0 2px 12px #0008}
+.row{display:block;width:100%;text-align:left;background:transparent;border-radius:0;border-bottom:1px solid var(--line);padding:10px 12px}
+.row b{display:block}.row small{color:var(--muted)}
+#info{position:absolute;z-index:1000;left:8px;top:calc(62px + env(safe-area-inset-top));background:#071c2cdd;border-radius:999px;padding:5px 12px;font-size:13px;max-width:calc(100% - 90px)}
+#fabs{position:absolute;z-index:1000;right:8px;top:calc(110px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px}
+#fabs button{width:58px;padding:10px 2px;font-size:12px;box-shadow:0 2px 8px #0007;background:#0d2d44f0;text-align:center}
+#fabs button.on{background:var(--bad)}
+#panel{position:absolute;z-index:1200;left:8px;right:8px;bottom:8px;background:#0d2d44f5;border-radius:14px;padding:10px 12px;font-size:14px;box-shadow:0 2px 12px #000a;max-height:62%;overflow:auto}
+#panel label{display:grid;grid-template-columns:100px 1fr;align-items:center;gap:8px;margin:6px 0}
+#panel select,#panel input[type=range]{width:100%;padding:6px}
+#legend{height:12px;border-radius:6px;margin:6px 0 2px}
+.legrow{display:flex;justify-content:space-between;font-size:12px}
+.small{font-size:12px;color:var(--muted)}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#tabs button{background:transparent;border-radius:0;padding:12px 4px;color:var(--muted);font-size:14px}
+#tabs button.on{background:transparent;color:var(--accent);box-shadow:inset 0 2px 0 var(--accent)}
+.page{padding:12px 12px 24px;max-width:720px;margin:0 auto}
+.page h2{margin:4px 0 10px;font-size:20px}
+.bar{display:flex;gap:8px;margin-bottom:10px}
+.bar>*{flex:1;min-width:0}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+.card{background:var(--panel);border-radius:12px;padding:10px 12px;min-width:0}
+.card h3{margin:0 0 4px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.big{font-size:26px;font-weight:700;line-height:1.1}.big small{font-size:14px;font-weight:400;color:var(--muted)}
+.ar{display:inline-block;transition:none}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.chip{flex:0 0 auto;border-radius:10px;padding:6px 10px;font-size:13px;color:#06283d;text-align:center}
+.chip.ok{background:var(--ok)}.chip.mid{background:var(--mid)}.chip.bad{background:var(--bad)}
+.tablewrap{overflow-x:auto;background:var(--panel);border-radius:12px}
+table{border-collapse:collapse;font-size:13px;white-space:nowrap}
+th,td{padding:6px 10px;text-align:center;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{position:sticky;left:0;background:var(--panel);text-align:left;color:var(--muted)}
+svg.chart{width:100%;height:auto;display:block;background:var(--panel);border-radius:12px}
+.chart text{fill:var(--muted);font-size:9px}
+#spotlist .row{background:var(--panel);margin-bottom:6px;border-radius:12px;border:0}
+.pop img{max-width:200px;display:block;margin:6px 0}
+.leaflet-popup-content button{background:#e8f1f5;color:#06283d}
+dialog{width:88%;max-width:420px;border:0;border-radius:14px;background:var(--panel);color:var(--txt)}
+dialog input,dialog textarea{width:100%;margin:4px 0}
+#v3d{position:fixed;inset:0;z-index:5000;background:#06283d;display:flex;flex-direction:column}
+#v3dbar{display:flex;gap:8px;align-items:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom));font-size:14px}
+#v3dbar input{flex:1;padding:0}
+#v3dcanvas{flex:1;position:relative;min-height:0}
+#v3dmsg{position:absolute;top:8px;left:12px;right:12px;font-size:13px;pointer-events:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<section id="vMap" class="view on">
+<div id="map"></div>
+<div id="top">
+<div id="sbar">
+<button id="spotDrop" aria-label="Spot salvati">Spot ▾</button>
+<input id="q" type="search" placeholder="Cerca spot, note o luogo" autocomplete="off">
+<button id="go" aria-label="Cerca"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
+</div>
+<div id="results" hidden></div>
+</div>
+<div id="info">In attesa del GPS…</div>
+<div id="fabs">
+<button id="center">Segui</button>
+<button id="rec">Traccia</button>
+<button id="add">Salva spot</button>
+<button id="mapset">Mappa</button>
+<button id="b3d">3D</button>
+</div>
+<div id="panel" hidden>
+<label>Colori <select id="pal"><option value="classica">Blu classica</option><option value="arcobaleno">Arcobaleno</option><option value="grigi">Grigi</option></select></label>
+<label>Da (m) <input id="dmin" type="range" min="20" max="170" step="5" value="20"></label>
+<label>A (m) <input id="dmax" type="range" min="40" max="180" step="5" value="180"></label>
+<label>Ombreggiatura <input id="shade" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+<label>Rilievo <input id="ex" type="range" min="1" max="12" step="1" value="5"></label>
+<label>Luce da <select id="az"><option value="315">Nord-Ovest</option><option value="45">Nord-Est</option><option value="135">Sud-Est</option><option value="225">Sud-Ovest</option></select></label>
+<label>Opacità <input id="op" type="range" min="0.2" max="1" step="0.05" value="0.85"></label>
+<label>Isobate <select id="iso"><option value="0">Nessuna</option><option value="10" selected>Ogni 10 m (originali)</option><option value="20">Ogni 20 m</option><option value="50">Ogni 50 m</option><option value="f5">Fini, ogni 5 m</option><option value="f2">Fini, ogni 2 m</option><option value="f1">Fini, ogni 1 m</option></select></label>
+<div id="isohint" class="small"></div>
+<label>Carta 15 m <select id="det"><option value="0">Spenta</option><option value="1">Accesa (copre i colori)</option></select></label>
+<div id="legend"></div><div class="legrow"><span id="lmin"></span><span id="lmax"></span></div>
+<div class="small" style="margin-top:6px">Batimetria MaGIC: Dipartimento della Protezione Civile e CNR-IGAG, CC BY 4.0. Non adatta alla navigazione. Tocca la mappa per leggere la profondità.</div>
+<button id="panelclose" style="margin-top:8px;width:100%">Chiudi</button>
+</div>
+</section>
+
+<section id="vSpots" class="view"><div class="page">
+<h2>Spot salvati</h2>
+<div class="bar"><input id="sq" type="search" placeholder="Filtra per nome o note"><select id="ssort"><option value="name">Nome</option><option value="dist">Distanza</option><option value="new">Più recenti</option></select></div>
+<div id="spotlist"></div>
+</div></section>
+
+<section id="vMeteo" class="view"><div class="page">
+<h2>Meteo e mare</h2>
+<div class="bar"><select id="mpoint"></select><button id="mrefresh" style="flex:0 0 auto">Aggiorna</button></div>
+<div id="mbody" class="small">Apri questa scheda con la rete attiva per caricare le previsioni.</div>
+</div></section>
+
+<section id="vData" class="view"><div class="page">
+<h2>Dati</h2>
+<div class="card"><div id="stats" class="small"></div></div>
+<div class="bar" style="margin-top:10px"><button id="imp">Importa GPX</button><button id="exp">Esporta GPX</button></div>
+<div class="bar"><button id="bak">Backup completo con foto</button></div>
+<p class="small">I tuoi spot, le tracce e le foto restano solo su questo telefono. Per portarli sul plotter Lowrance, esporta il GPX e copialo sulla scheda microSD con la funzione di importazione dati del plotter. Per il percorso inverso, esporta dal plotter in GPX e usa Importa. Controlla sul tuo modello Elite FS i formati accettati.</p>
+<p class="small">Mappe: © OpenStreetMap, EMODnet Bathymetry, MaGIC (Protezione Civile e CNR-IGAG, CC BY 4.0). Meteo e onde: Open-Meteo.com, uso non commerciale. Quest'app non va usata per la navigazione.</p>
+</div></section>
+</main>
+<nav id="tabs">
+<button data-tab="vMap" class="on">Mappa</button>
+<button data-tab="vSpots">Spot</button>
+<button data-tab="vMeteo">Meteo</button>
+<button data-tab="vData">Dati</button>
+</nav>
+<input id="file" type="file" hidden>
+<dialog id="dlg">
+<form method="dialog">
+<b>Nuovo spot</b>
+<input id="name" placeholder="Nome">
+<textarea id="note" placeholder="Note"></textarea>
+<input id="photo" type="file" accept="image/*">
+<button value="ok">Salva</button> <button value="no">Annulla</button>
+</form>
+</dialog>
+<div id="v3d" hidden>
+<div id="v3dcanvas"><div id="v3dmsg">Trascina per ruotare, pizzica per ingrandire. Mostra la zona visibile sulla mappa.</div></div>
+<div id="v3dbar"><span>Rilievo</span><input id="ex3" type="range" min="1" max="20" step="1" value="8"><button id="v3dclose">Chiudi</button></div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const map = L.map('map', {zoomControl: false}).setView([38.10, 12.90], 11);
+const base = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(map);
+const emodnet = L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms', {layers: 'emodnet:mean_multicolour', format: 'image/png', transparent: true, attribution: 'EMODnet Bathymetry'}).setOpacity(0.6).addTo(map);
+const isoLayer = L.layerGroup().addTo(map);
+const spotsLayer = L.layerGroup().addTo(map);
+const tracksLayer = L.layerGroup().addTo(map);
+const spotMarkers = new Map();
+
+// ---------- schede ----------
+function showTab(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id));
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+  if (id === 'vMap') setTimeout(() => map.invalidateSize(), 50);
+  if (id === 'vSpots') renderSpotsPage();
+  if (id === 'vMeteo') meteoInit();
+  if (id === 'vData') renderStats();
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+// ---------- batimetria MaGIC ----------
+let G = null, grid = null, isoData = null, overlay = null;
+const NODATA = -32768;
+const PALS = {
+  classica: [[0, [185, 236, 245]], [.2, [111, 195, 230]], [.45, [58, 143, 208]], [.65, [42, 95, 180]], [.85, [29, 58, 134]], [1, [16, 31, 82]]],
+  arcobaleno: [[0, [215, 48, 39]], [.2, [253, 174, 97]], [.4, [255, 255, 191]], [.6, [171, 217, 233]], [.8, [69, 117, 180]], [1, [49, 54, 149]]],
+  grigi: [[0, [245, 245, 245]], [1, [30, 30, 30]]]
+};
+function ramp(pal, t) {
+  t = Math.min(1, Math.max(0, t));
+  const s = PALS[pal];
+  for (let i = 1; i < s.length; i++) if (t <= s[i][0]) {
+    const [t0, c0] = s[i - 1], [t1, c1] = s[i], k = (t - t0) / (t1 - t0 || 1);
+    return [c0[0] + (c1[0] - c0[0]) * k, c0[1] + (c1[1] - c0[1]) * k, c0[2] + (c1[2] - c0[2]) * k];
+  }
+  return s[s.length - 1][1];
+}
+const opts = () => ({pal: $('pal').value, dmin: +$('dmin').value, dmax: Math.max(+$('dmax').value, +$('dmin').value + 10),
+  shade: +$('shade').value, ex: +$('ex').value, az: +$('az').value * Math.PI / 180, op: +$('op').value});
+const colorAt = (d, o) => ramp(o.pal, (d - o.dmin) / (o.dmax - o.dmin));
+function mercOf(lat, lon) { const p = L.Projection.SphericalMercator.project(L.latLng(lat, lon)); return [p.x, p.y]; }
+function depthAt(lat, lon) {
+  if (!G) return null;
+  const [mx, my] = mercOf(lat, lon);
+  const c = Math.floor((mx - G.mx0) / G.cell), r = Math.floor((G.my1 - my) / G.cell);
+  if (c < 0 || r < 0 || c >= G.w || r >= G.h) return null;
+  const v = grid[r * G.w + c];
+  return v === NODATA ? null : -v / G.scale;
+}
+function renderBathy() {
+  if (!G) return;
+  const o = opts(), {w, h} = G;
+  const ground = G.cell * Math.cos(38.1 * Math.PI / 180);
+  const alt = 40 * Math.PI / 180, lx = Math.sin(o.az) * Math.cos(alt), ly = Math.cos(o.az) * Math.cos(alt), lz = Math.sin(alt);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(w, h), px = img.data;
+  const z = (i, j, d0) => { if (i < 0 || j < 0 || i >= w || j >= h) return d0; const v = grid[j * w + i]; return v === NODATA ? d0 : v / G.scale; };
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const v = grid[j * w + i], p = (j * w + i) * 4;
+    if (v === NODATA) continue;
+    const e = v / G.scale;
+    const dzdx = (z(i + 1, j, e) - z(i - 1, j, e)) / (2 * ground) * o.ex;
+    const dzdy = (z(i, j - 1, e) - z(i, j + 1, e)) / (2 * ground) * o.ex;
+    const inv = 1 / Math.sqrt(dzdx * dzdx + dzdy * dzdy + 1);
+    const rel = Math.max(0, (-dzdx * lx - dzdy * ly + lz) * inv) / lz;
+    const m = Math.min(1.5, Math.max(0.2, 1 + o.shade * (rel - 1)));
+    const c = colorAt(-e, o);
+    px[p] = Math.min(255, c[0] * m); px[p + 1] = Math.min(255, c[1] * m); px[p + 2] = Math.min(255, c[2] * m); px[p + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  const url = cv.toDataURL('image/png');
+  if (overlay) overlay.setUrl(url); else overlay = L.imageOverlay(url, G.bounds, {opacity: o.op, interactive: false}).addTo(map);
+  overlay.setOpacity(o.op);
+  $('legend').style.background = `linear-gradient(90deg,${PALS[o.pal].map(([t, c]) => `rgb(${c.map(Math.round)}) ${t * 100}%`).join(',')})`;
+  $('lmin').textContent = o.dmin + ' m'; $('lmax').textContent = o.dmax + ' m';
+}
+const canvasR = L.canvas({padding: 0.5});
+let detail = null;
+$('det').onchange = async () => {
+  if ($('det').value === '0') { if (detail) map.removeLayer(detail); return; }
+  try {
+    if (!detail) {
+      const m = await fetch('dettaglio.json').then(r => r.json());
+      detail = L.imageOverlay('dettaglio.webp', m.bounds, {opacity: 0.95, interactive: false});
+    }
+    detail.addTo(map).bringToFront();
+  } catch (e) { alert('Carta dettagliata non caricata: ' + e.message); $('det').value = '0'; }
+};
+function drawFine(step) {
+  const hint = $('isohint');
+  if (!G) return;
+  if (map.getZoom() < 14) { hint.textContent = 'Avvicina la mappa (zoom 14 o più) per vedere le isobate fini.'; return; }
+  const b = map.getBounds(), M = 2;
+  const [x0, y1] = mercOf(b.getSouth(), b.getWest()), [x1, y0] = mercOf(b.getNorth(), b.getEast());
+  const c0 = Math.max(0, Math.floor((x0 - G.mx0) / G.cell) - M), c1 = Math.min(G.w - 1, Math.ceil((x1 - G.mx0) / G.cell) + M);
+  const r0 = Math.max(0, Math.floor((G.my1 - y0) / G.cell) - M), r1 = Math.min(G.h - 1, Math.ceil((G.my1 - y1) / G.cell) + M);
+  const w = c1 - c0 + 1, h = r1 - r0 + 1;
+  if (w < 3 || h < 3) { hint.textContent = 'Fuori dall\'area dei dati MaGIC.'; return; }
+  if (w * h > 600 * 600) { hint.textContent = 'Avvicina di più la mappa.'; return; }
+  const raw = new Float32Array(w * h), sm = new Float32Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = grid[(r0 + j) * G.w + c0 + i]; raw[j * w + i] = v === NODATA ? NaN : -v / G.scale; }
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    if (isNaN(raw[j * w + i])) { sm[j * w + i] = NaN; continue; }
+    let s = 0, n = 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= w || jj >= h) continue;
+      const v = raw[jj * w + ii]; if (!isNaN(v)) { s += v; n++; }
+    }
+    sm[j * w + i] = s / n;
+  }
+  const P = (i, j) => { const p = L.Projection.SphericalMercator.unproject(L.point(G.mx0 + (c0 + i + 0.5) * G.cell, G.my1 - (r0 + j + 0.5) * G.cell)); return [p.lat, p.lng]; };
+  const classes = {thick: [], mid: [], thin: []};
+  let lo = Infinity, hi = -Infinity;
+  for (const v of sm) if (!isNaN(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  let count = 0;
+  for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) {
+    const cls = t % 10 === 0 ? classes.thick : t % 5 === 0 ? classes.mid : classes.thin;
+    for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) {
+      const a = sm[j * w + i], bq = sm[j * w + i + 1], c = sm[(j + 1) * w + i + 1], d = sm[(j + 1) * w + i];
+      if (isNaN(a) || isNaN(bq) || isNaN(c) || isNaN(d)) continue;
+      const k = (a >= t ? 8 : 0) | (bq >= t ? 4 : 0) | (c >= t ? 2 : 0) | (d >= t ? 1 : 0);
+      if (k === 0 || k === 15) continue;
+      const f = (p, q) => (t - p) / (q - p);
+      const top = () => P(i + f(a, bq), j), right = () => P(i + 1, j + f(bq, c)), bot = () => P(i + f(d, c), j + 1), left = () => P(i, j + f(a, d));
+      const seg = (u, v) => { cls.push([u(), v()]); count++; };
+      switch (k) {
+        case 1: case 14: seg(left, bot); break;
+        case 2: case 13: seg(bot, right); break;
+        case 3: case 12: seg(left, right); break;
+        case 4: case 11: seg(top, right); break;
+        case 5: seg(top, right); seg(left, bot); break;
+        case 6: case 9: seg(top, bot); break;
+        case 7: case 8: seg(left, top); break;
+        case 10: seg(left, top); seg(bot, right); break;
+      }
+    }
+  }
+  isoLayer.clearLayers();
+  [['thin', '#ffffff99', 0.7], ['mid', '#ffffffcc', 1.1], ['thick', '#ffffff', 1.8]].forEach(([k, color, weight]) => {
+    if (classes[k].length) L.polyline(classes[k], {renderer: canvasR, color, weight, interactive: false}).addTo(isoLayer);
+  });
+  hint.textContent = 'Isobate ogni ' + step + ' m ricavate dalla griglia da 50 m: tra una linea da 10 m e l\'altra sono interpolate, non misurate.';
+}
+function drawIso() {
+  isoLayer.clearLayers();
+  const sel = $('iso').value;
+  $('isohint').textContent = '';
+  let n = +sel;
+  if (sel[0] === 'f') {
+    if (map.getZoom() >= 14) { drawFine(+sel.slice(1)); return; }
+    $('isohint').textContent = 'Isobate fini da zoom 14 in su. Qui vedi quelle da 10 m.'; n = 10;
+  }
+  if (!isoData || !n) return;
+  L.geoJSON(isoData, {
+    filter: f => f.properties.d % n === 0,
+    style: f => ({color: f.properties.d % 50 === 0 ? '#ffffff' : '#ffffffaa', weight: f.properties.d % 50 === 0 ? 1.6 : 0.8, interactive: false})
+  }).addTo(isoLayer);
+}
+let timer;
+const later = fn => { clearTimeout(timer); timer = setTimeout(fn, 150); };
+['pal', 'dmin', 'dmax', 'shade', 'ex', 'az', 'op'].forEach(id => $(id).addEventListener('input', () => later(renderBathy)));
+$('iso').addEventListener('input', drawIso);
+map.on('moveend', () => { if ($('iso').value[0] === 'f') later(drawIso); });
+$('mapset').onclick = () => $('panel').hidden = !$('panel').hidden;
+$('panelclose').onclick = () => $('panel').hidden = true;
+(async () => {
+  try {
+    const [meta, bin, iso] = await Promise.all([
+      fetch('golfo.json').then(r => r.json()), fetch('golfo.bin').then(r => r.arrayBuffer()), fetch('isobate.json').then(r => r.json())]);
+    G = meta; grid = new Int16Array(bin); isoData = iso;
+    renderBathy(); drawIso(); draw();
+  } catch (e) { $('info').textContent = 'Batimetria non caricata: ' + e.message; }
+})();
+map.on('click', e => {
+  $('results').hidden = true;
+  const d = depthAt(e.latlng.lat, e.latlng.lng);
+  L.popup().setLatLng(e.latlng).setContent(d == null ? 'Nessun dato MaGIC qui' : 'Profondità carta: circa ' + Math.round(d) + ' m').openOn(map);
+});
+
+// ---------- dati personali ----------
+let db, here, boat, follow = true, current = null, line = null, lock = null;
+const req = r => new Promise((ok, ko) => { r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+const store = (n, mode = 'readonly') => db.transaction(n, mode).objectStore(n);
+const all = n => req(store(n).getAll());
+const put = (n, v) => req(store(n, 'readwrite').put(v)).catch(e => { alert('Salvataggio non riuscito: ' + e.message); throw e; });
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
+const refPoint = () => here ? {lat: here.lat, lon: here.lon} : {lat: map.getCenter().lat, lon: map.getCenter().lng};
+function distKm(a, b) {
+  const R = 6371, rad = Math.PI / 180, dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const fmtDist = km => km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km';
+
+async function draw() {
+  if (!db) return;
+  spotsLayer.clearLayers(); tracksLayer.clearLayers(); spotMarkers.clear();
+  for (const s of await all('spots')) {
+    const box = document.createElement('div'); box.className = 'pop';
+    const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; box.append(e); return e; };
+    add('b', s.name || 'Spot');
+    add('div', s.lat.toFixed(5) + ', ' + s.lon.toFixed(5));
+    const d = depthAt(s.lat, s.lon);
+    if (d != null) add('div', 'Profondità carta: circa ' + Math.round(d) + ' m');
+    if (s.note) add('div', s.note);
+    if (s.photo && s.photo.startsWith('data:image/')) add('img', '').src = s.photo;
+    add('button', 'Meteo qui').onclick = () => { meteoTarget = 'spot:' + s.id; showTab('vMeteo'); };
+    add('button', 'Elimina').onclick = async () => {
+      if (confirm('Eliminare questo spot?')) { await req(store('spots', 'readwrite').delete(s.id)); draw(); }
+    };
+    const m = L.circleMarker([s.lat, s.lon], {radius: 8, color: '#fff', fillColor: '#d62828', fillOpacity: 1, bubblingMouseEvents: false}).bindPopup(box).addTo(spotsLayer);
+    spotMarkers.set(s.id, m);
+  }
+  for (const t of await all('tracks')) {
+    const l = L.polyline(t.points.map(p => [p.lat, p.lon]), {color: '#ffd000', weight: 3, interactive: false}).addTo(tracksLayer);
+    if (current && t.id === current.id) line = l;
+  }
+}
+const open = indexedDB.open('miei-spot', 1);
+open.onupgradeneeded = () => ['spots', 'tracks'].forEach(n => open.result.createObjectStore(n, {keyPath: 'id'}));
+open.onsuccess = () => { db = open.result; draw(); navigator.storage?.persist?.(); };
+open.onerror = () => alert('Memoria non disponibile. Non usare la navigazione privata.');
+
+navigator.geolocation?.watchPosition(async pos => {
+  const c = pos.coords;
+  here = {lat: c.latitude, lon: c.longitude, time: new Date(pos.timestamp).toISOString()};
+  const ll = [here.lat, here.lon];
+  if (!boat) boat = L.circleMarker(ll, {radius: 9, color: '#fff', fillColor: '#0077ff', fillOpacity: 1, interactive: false}).addTo(map);
+  else boat.setLatLng(ll);
+  if (follow) map.setView(ll);
+  const kn = c.speed == null ? '–' : (c.speed * 1.94384).toFixed(1);
+  const d = depthAt(here.lat, here.lon);
+  $('info').textContent = kn + ' nodi · ±' + Math.round(c.accuracy) + ' m' + (d == null ? '' : ' · carta ' + Math.round(d) + ' m');
+  if (current && c.accuracy <= 50) { current.points.push(here); line?.addLatLng(ll); await put('tracks', current); }
+}, e => $('info').textContent = 'GPS non disponibile: ' + e.message, {enableHighAccuracy: true});
+map.on('dragstart', () => { follow = false; $('center').classList.remove('on'); });
+$('center').onclick = () => { follow = true; if (here) map.setView([here.lat, here.lon], 15); };
+async function keepAwake() { try { lock = await navigator.wakeLock.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (current && !document.hidden) keepAwake(); });
+$('rec').onclick = async () => {
+  if (current) { current = line = null; lock?.release(); }
+  else { current = {id: uid(), name: 'Uscita ' + new Date().toLocaleString('it-IT'), points: []}; await put('tracks', current); await draw(); keepAwake(); }
+  $('rec').textContent = current ? 'Stop' : 'Traccia';
+  $('rec').classList.toggle('on', !!current);
+};
+let pending;
+$('add').onclick = () => {
+  const p = here && follow ? here : {lat: map.getCenter().lat, lon: map.getCenter().lng};
+  pending = {lat: p.lat, lon: p.lon};
+  $('dlg').querySelector('form').reset(); $('dlg').returnValue = ''; $('dlg').showModal();
+};
+function shrink(file) {
+  return new Promise((ok, ko) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas'); cv.width = img.width * k; cv.height = img.height * k;
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(img.src); ok(cv.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = ko; img.src = URL.createObjectURL(file);
+  });
+}
+$('dlg').onclose = async () => {
+  if ($('dlg').returnValue !== 'ok') return;
+  const f = $('photo').files[0];
+  const s = {id: uid(), ...pending, name: $('name').value, note: $('note').value, created: Date.now()};
+  if (f) try { s.photo = await shrink(f); } catch { alert('Foto non leggibile, salvo lo spot senza.'); }
+  await put('spots', s); draw(); renderSpotsPage();
+};
+
+// ---------- elenco, menu a tendina e ricerca ----------
+async function spotRows(filter, sort) {
+  const ref = refPoint(), f = (filter || '').trim().toLowerCase();
+  let list = (await all('spots')).filter(s => !f || [s.name, s.note, s.lat.toFixed(4) + ',' + s.lon.toFixed(4)].join(' ').toLowerCase().includes(f));
+  list.forEach(s => s._d = distKm(ref, s));
+  if (sort === 'dist') list.sort((a, b) => a._d - b._d);
+  else if (sort === 'new') list.sort((a, b) => (b.created || 0) - (a.created || 0));
+  else list.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it'));
+  return list;
+}
+function rowFor(s) {
+  const b = document.createElement('button'); b.className = 'row';
+  const t = document.createElement('b'); t.textContent = s.name || 'Spot senza nome';
+  const d = depthAt(s.lat, s.lon);
+  const sm = document.createElement('small');
+  sm.textContent = fmtDist(s._d) + (d == null ? '' : ' · carta ' + Math.round(d) + ' m') + (s.note ? ' · ' + s.note : '');
+  b.append(t, sm); b.onclick = () => goSpot(s); return b;
+}
+function goSpot(s) {
+  $('results').hidden = true; showTab('vMap'); follow = false;
+  map.setView([s.lat, s.lon], 15);
+  setTimeout(() => spotMarkers.get(s.id)?.openPopup(), 300);
+}
+async function renderSpotsPage() {
+  if (!db) return;
+  const box = $('spotlist'), list = await spotRows($('sq').value, $('ssort').value);
+  box.replaceChildren(...(list.length ? list.map(rowFor) : [Object.assign(document.createElement('p'), {className: 'small', textContent: 'Nessuno spot. Importa un GPX dalla scheda Dati o salva il primo dalla mappa.'})]));
+}
+$('sq').oninput = renderSpotsPage; $('ssort').onchange = renderSpotsPage;
+
+async function openResults(withPlaces) {
+  if (!db) return;
+  const q = $('q').value.trim(), box = $('results'), rows = [];
+  const list = await spotRows(q, 'name');
+  list.slice(0, 40).forEach(s => rows.push(rowFor(s)));
+  const m = q.match(/^(-?\d+(?:[.,]\d+)?)\s*[,; ]\s*(-?\d+(?:[.,]\d+)?)$/);
+  if (m) {
+    const lat = parseFloat(m[1].replace(',', '.')), lon = parseFloat(m[2].replace(',', '.'));
+    const b = document.createElement('button'); b.className = 'row'; b.innerHTML = '<b></b><small>Vai alle coordinate</small>';
+    b.firstChild.textContent = lat + ', ' + lon; b.onclick = () => { box.hidden = true; follow = false; map.setView([lat, lon], 15); };
+    rows.unshift(b);
+  }
+  if (q && withPlaces && !m) {
+    const wait = document.createElement('p'); wait.className = 'small'; wait.style.padding = '8px 12px'; wait.textContent = 'Cerco luoghi…'; rows.push(wait);
+    box.replaceChildren(...rows); box.hidden = false;
+    try {
+      const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=it&q=' + encodeURIComponent(q)).then(r => r.json());
+      wait.remove();
+      if (!r.length) { wait.textContent = 'Nessun luogo trovato'; box.append(wait); }
+      r.forEach(p => {
+        const b = document.createElement('button'); b.className = 'row'; b.innerHTML = '<b></b><small>Luogo</small>';
+        b.firstChild.textContent = p.display_name.split(',').slice(0, 3).join(',');
+        b.onclick = () => { box.hidden = true; follow = false; map.setView([+p.lat, +p.lon], 14); };
+        box.append(b);
+      });
+    } catch { wait.textContent = 'Ricerca luoghi non disponibile senza rete'; box.append(wait); }
+    return;
+  }
+  if (!rows.length) { const p = document.createElement('p'); p.className = 'small'; p.style.padding = '8px 12px'; p.textContent = q ? 'Nessuno spot trovato. Premi la lente per cercare un luogo.' : 'Nessuno spot salvato'; rows.push(p); }
+  box.replaceChildren(...rows); box.hidden = false;
+}
+$('spotDrop').onclick = () => { if (!$('results').hidden) $('results').hidden = true; else { $('q').value = ''; openResults(false); } };
+$('q').oninput = () => openResults(false);
+$('q').onkeydown = e => { if (e.key === 'Enter') openResults(true); };
+$('go').onclick = () => openResults(true);
+
+// ---------- importazione ed esportazione ----------
+$('imp').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const f = $('file').files[0]; if (!f) return;
+  try {
+    const text = await f.text();
+    let spots = [], tracks = [];
+    if (text.trim().startsWith('{')) ({spots = [], tracks = []} = JSON.parse(text));
+    else {
+      const xml = new DOMParser().parseFromString(text, 'application/xml');
+      if (xml.querySelector('parsererror') || xml.documentElement.localName !== 'gpx') throw new Error('non è un GPX valido');
+      const tag = (e, n) => e.getElementsByTagNameNS('*', n);
+      const val = (e, n) => tag(e, n)[0]?.textContent || '';
+      const pt = e => ({lat: parseFloat(e.getAttribute('lat')), lon: parseFloat(e.getAttribute('lon'))});
+      spots = [...tag(xml, 'wpt'), ...tag(xml, 'rtept')].map(e => ({...pt(e), name: val(e, 'name'), note: val(e, 'desc') || val(e, 'cmt')}));
+      tracks = [...tag(xml, 'trkseg')].map(e => ({name: val(e.parentNode, 'name'), points: [...tag(e, 'trkpt')].map(p => ({...pt(p), time: val(p, 'time')}))}));
+    }
+    const valid = p => Number.isFinite(p.lat) && Number.isFinite(p.lon);
+    const key = s => s.lat.toFixed(6) + s.lon.toFixed(6) + s.name;
+    const seen = new Set((await all('spots')).map(key));
+    let n = 0;
+    for (const s of spots.filter(valid)) if (!seen.has(key(s))) { await put('spots', {...s, id: s.id || uid(), created: s.created || Date.now()}); seen.add(key(s)); n++; }
+    const sig = t => JSON.stringify(t.points.map(p => [p.lat, p.lon]));
+    const old = new Set((await all('tracks')).map(sig));
+    for (const t of tracks) {
+      t.points = (t.points || []).filter(valid);
+      if (t.points.length && !old.has(sig(t))) await put('tracks', {...t, id: t.id || uid()});
+    }
+    await draw(); renderStats();
+    const pts = spots.filter(valid).map(s => [s.lat, s.lon]);
+    if (pts.length) { follow = false; showTab('vMap'); map.fitBounds(pts, {maxZoom: 14}); }
+    alert('Importati ' + n + ' nuovi spot.');
+  } catch (e) { alert('Importazione non riuscita: ' + e.message); }
+  $('file').value = '';
+};
+function save(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+const esc = s => String(s || '').replace(/[<>&"]/g, c => ({'<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;'}[c]));
+$('exp').onclick = async () => {
+  const w = (await all('spots')).map(s => `<wpt lat="${s.lat}" lon="${s.lon}"><name>${esc(s.name)}</name><desc>${esc(s.note)}</desc></wpt>`).join('\n');
+  const t = (await all('tracks')).map(t => `<trk><name>${esc(t.name)}</name><trkseg>${t.points.map(p => `<trkpt lat="${p.lat}" lon="${p.lon}">${p.time ? '<time>' + esc(p.time) + '</time>' : ''}</trkpt>`).join('')}</trkseg></trk>`).join('\n');
+  save('miei-spot.gpx', `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="I miei spot" xmlns="http://www.topografix.com/GPX/1/1">\n${w}\n${t}\n</gpx>`, 'application/gpx+xml');
+};
+$('bak').onclick = async () => save('backup-spot.json', JSON.stringify({spots: await all('spots'), tracks: await all('tracks')}), 'application/json');
+async function renderStats() {
+  if (!db) return;
+  const s = await all('spots'), t = await all('tracks');
+  $('stats').textContent = s.length + ' spot, ' + s.filter(x => x.photo).length + ' con foto, ' + t.length + ' tracce salvate su questo telefono.';
+}
+
+// ---------- meteo e mare (Open-Meteo) ----------
+const KMH_KN = 0.539957;
+let meteoTarget = 'auto', meteoCache = {};
+const DIRS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'];
+const dirName = d => d == null ? '–' : DIRS[Math.round(((d % 360) + 360) % 360 / 22.5) % 16];
+const arrow = deg => deg == null ? '' : `<span class="ar" style="transform:rotate(${Math.round(deg)}deg)">↑</span>`;
+const num = (v, n = 0) => v == null || !Number.isFinite(v) ? '–' : v.toFixed(n);
+
+async function meteoInit() {
+  if (!db) return;
+  const sel = $('mpoint'), keep = meteoTarget;
+  const spots = await spotRows('', 'name');
+  sel.replaceChildren(new Option('La mia posizione', 'auto'), new Option('Centro della mappa', 'center'), ...spots.map(s => new Option('Spot: ' + (s.name || 'senza nome'), 'spot:' + s.id)));
+  sel.value = [...sel.options].some(o => o.value === keep) ? keep : 'auto';
+  meteoTarget = sel.value; loadMeteo();
+}
+$('mpoint').onchange = () => { meteoTarget = $('mpoint').value; loadMeteo(); };
+$('mrefresh').onclick = () => loadMeteo(true);
+async function targetPoint() {
+  if (meteoTarget.startsWith('spot:')) { const s = (await all('spots')).find(x => x.id === meteoTarget.slice(5)); if (s) return {lat: s.lat, lon: s.lon, name: s.name || 'Spot'}; }
+  if (meteoTarget === 'center') return {...refCenter(), name: 'Centro mappa'};
+  if (here) return {lat: here.lat, lon: here.lon, name: 'La mia posizione'};
+  return {...refCenter(), name: 'Centro mappa (GPS non ancora disponibile)'};
+}
+const refCenter = () => ({lat: map.getCenter().lat, lon: map.getCenter().lng});
+const getJson = async url => { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+
+async function loadMeteo(force) {
+  const box = $('mbody'); box.className = 'small'; box.textContent = 'Carico le previsioni…';
+  try {
+    const p = await targetPoint(), key = p.lat.toFixed(2) + ',' + p.lon.toFixed(2);
+    let data = meteoCache[key];
+    if (!data || force || Date.now() - data.t > 15 * 60e3) {
+      const q = (lat, lon) => `latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&timezone=auto&past_days=1&forecast_days=3`;
+      const fc = getJson('https://api.open-meteo.com/v1/forecast?' + q(p.lat, p.lon) +
+        '&hourly=temperature_2m,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability,cloud_cover&daily=sunrise,sunset&wind_speed_unit=kn');
+      const mv = 'wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,ocean_current_velocity,ocean_current_direction,sea_level_height_msl,sea_surface_temperature';
+      let mr = null, mlat = p.lat;
+      for (const dlat of [0, 0.08, 0.16]) {
+        try {
+          const m = await getJson('https://marine-api.open-meteo.com/v1/marine?' + q(p.lat + dlat, p.lon) + '&hourly=' + mv);
+          if (m.hourly && m.hourly.wave_height.some(v => v != null)) { mr = m; mlat = p.lat + dlat; break; }
+        } catch {}
+      }
+      data = meteoCache[key] = {t: Date.now(), fc: await fc, mr, moved: mr ? Math.abs(mlat - p.lat) > 0.001 : false};
+    }
+    renderMeteo(box, p, data);
+  } catch (e) { box.textContent = 'Previsioni non disponibili (' + e.message + '). Serve la connessione dati.'; }
+}
+
+function moonInfo(date) {
+  const jd = date.getTime() / 86400000 + 2440587.5, ph = (((jd - 2451550.1) / 29.530588853) % 1 + 1) % 1;
+  const ill = (1 - Math.cos(2 * Math.PI * ph)) / 2;
+  const names = ['Luna nuova', 'Luna crescente', 'Primo quarto', 'Gibbosa crescente', 'Luna piena', 'Gibbosa calante', 'Ultimo quarto', 'Luna calante'];
+  return {ph, ill, name: names[Math.round(ph * 8) % 8], strength: Math.abs(Math.cos(Math.PI * 2 * ph * 1))};
+}
+
+function chart(times, series, from, to, unit, nowIdx) {
+  const W = 340, H = 120, L = 30, R = 6, T = 8, B = 18;
+  const vals = series.flatMap(s => s.v.slice(from, to)).filter(v => v != null);
+  if (!vals.length) return '<div class="small">Dati non disponibili</div>';
+  let lo = Math.min(...vals), hi = Math.max(...vals); if (hi - lo < 1e-6) { hi += 1; lo -= 1; }
+  const pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
+  const n = to - from - 1, X = i => L + (i / n) * (W - L - R), Y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  let g = '';
+  for (let k = 0; k <= 3; k++) { const v = lo + (hi - lo) * k / 3, y = Y(v); g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#1d4561"/><text x="2" y="${y + 3}">${v.toFixed(Math.abs(hi - lo) < 5 ? 1 : 0)}</text>`; }
+  for (let i = 0; i <= n; i += 12) { const t = times[from + i]; g += `<text x="${X(i) - 8}" y="${H - 4}">${t.slice(8, 10)}/${t.slice(5, 7)} ${t.slice(11, 13)}h</text>`; }
+  series.forEach(s => {
+    let d = '', pen = false;
+    for (let i = 0; i <= n; i++) { const v = s.v[from + i]; if (v == null) { pen = false; continue; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; }
+    g += `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w || 1.8}"/>`;
+  });
+  if (nowIdx >= from && nowIdx <= to) g += `<line x1="${X(nowIdx - from)}" x2="${X(nowIdx - from)}" y1="${T}" y2="${H - B}" stroke="#18c0d8" stroke-dasharray="3 3"/>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`;
+}
+
+function renderMeteo(box, p, data) {
+  const {fc, mr} = data, H = fc.hourly, off = fc.utc_offset_seconds || 0;
+  const nowKey = new Date(Date.now() + off * 1000).toISOString().slice(0, 13) + ':00';
+  let i0 = H.time.indexOf(nowKey); if (i0 < 0) i0 = 24;
+  const mi = {}; if (mr) mr.hourly.time.forEach((t, i) => mi[t] = i);
+  const M = name => H.time.map(t => mr && mi[t] != null ? mr.hourly[name][mi[t]] : null);
+  const wave = M('wave_height'), wdir = M('wave_direction'), wper = M('wave_period'), sw = M('swell_wave_height'), swd = M('swell_wave_direction'), swp = M('swell_wave_period');
+  const cur = M('ocean_current_velocity').map(v => v == null ? null : v * KMH_KN), cdir = M('ocean_current_direction');
+  const lvl = M('sea_level_height_msl').map(v => v == null ? null : v * 100), sst = M('sea_surface_temperature');
+  const wind = H.wind_speed_10m, gust = H.wind_gusts_10m, wd = H.wind_direction_10m, pr = H.pressure_msl;
+  const end = Math.min(H.time.length, i0 + 49);
+  const trend = pr[i0] != null && pr[i0 - 3] != null ? pr[i0] - pr[i0 - 3] : null;
+  let tide = '–';
+  if (lvl[i0] != null && lvl[i0 + 1] != null) tide = lvl[i0 + 1] > lvl[i0] ? 'in crescita ↗' : 'in calo ↘';
+  const ext = [];
+  for (let i = i0 + 1; i < Math.min(i0 + 30, end - 1); i++) if (lvl[i] != null && lvl[i - 1] != null && lvl[i + 1] != null) {
+    if (lvl[i] >= lvl[i - 1] && lvl[i] > lvl[i + 1]) ext.push(['Alta', i]); else if (lvl[i] <= lvl[i - 1] && lvl[i] < lvl[i + 1]) ext.push(['Bassa', i]);
+  }
+  const hh = i => H.time[i].slice(11, 16);
+  const moon = moonInfo(new Date());
+  const day = fc.daily, sr = day.sunrise.find(s => s.slice(0, 10) === H.time[i0].slice(0, 10)), ss = day.sunset.find(s => s.slice(0, 10) === H.time[i0].slice(0, 10));
+  // indice di attivita indicativo: luna (nuova/piena) + pressione stabile o in calo lieve
+  let act = 2 + (moon.strength > 0.75 ? 1.5 : moon.strength > 0.4 ? 0.7 : 0);
+  if (trend != null) act += trend < -0.5 && trend > -4 ? 1 : trend >= -0.5 && trend <= 1 ? 0.5 : -0.5;
+  act = Math.max(1, Math.min(5, Math.round(act)));
+  // finestre di uscita su blocchi di 3 ore
+  const chips = [];
+  for (let i = i0; i < Math.min(i0 + 24, end); i += 3) {
+    const w = Math.max(...wind.slice(i, i + 3).filter(v => v != null), 0), gu = Math.max(...gust.slice(i, i + 3).filter(v => v != null), 0);
+    const hs = Math.max(...wave.slice(i, i + 3).filter(v => v != null), 0);
+    const cls = gu > 25 || w > 18 || hs > 1.5 ? 'bad' : gu > 17 || w > 12 || hs > 0.8 ? 'mid' : 'ok';
+    chips.push(`<div class="chip ${cls}"><b>${hh(i)}</b><br>${num(w)} nodi<br>${mr ? num(hs, 1) + ' m' : ''}</div>`);
+  }
+  const rows = [['Ora', i => hh(i)], ['Vento nodi', i => `${arrow(wd[i] == null ? null : wd[i] + 180)} ${num(wind[i])}`], ['Raffiche', i => num(gust[i])],
+    ['Onda m', i => mr ? `${arrow(wdir[i] == null ? null : wdir[i] + 180)} ${num(wave[i], 1)}` : '–'], ['Periodo s', i => num(wper[i])],
+    ['Corrente nodi', i => mr ? `${arrow(cdir[i])} ${num(cur[i], 2)}` : '–'], ['Livello cm', i => num(lvl[i])], ['Pioggia %', i => num(H.precipitation_probability[i])]];
+  let tb = '<table>'; rows.forEach(([lab, f], k) => { tb += `<tr>${k ? '<td>' : '<th>'}${lab}${k ? '</td>' : '</th>'}`; for (let i = i0; i < Math.min(i0 + 25, end); i += 3) tb += (k ? '<td>' : '<th>') + f(i) + (k ? '</td>' : '</th>'); tb += '</tr>'; }); tb += '</table>';
+  const w0 = wd[i0];
+  box.className = '';
+  box.innerHTML = `
+  <div class="small">${esc(p.name)} · ${p.lat.toFixed(3)}, ${p.lon.toFixed(3)} · aggiornato alle ${new Date(data.t).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'})}${data.moved ? '<br>Dati onde presi poco al largo del punto scelto.' : ''}${!mr ? '<br>Per questo punto non ci sono dati marini: sposta il punto in mare.' : ''}</div>
+  <div class="cards">
+   <div class="card"><h3>Vento</h3><div class="big">${arrow(w0 == null ? null : w0 + 180)} ${num(wind[i0])}<small> nodi</small></div><div class="small">da ${dirName(w0)} · raffiche ${num(gust[i0])}</div></div>
+   <div class="card"><h3>Onda</h3><div class="big">${arrow(wdir[i0] == null ? null : wdir[i0] + 180)} ${num(wave[i0], 1)}<small> m</small></div><div class="small">da ${dirName(wdir[i0])} · periodo ${num(wper[i0])} s</div></div>
+   <div class="card"><h3>Moto ondoso lungo</h3><div class="big">${num(sw[i0], 1)}<small> m</small></div><div class="small">da ${dirName(swd[i0])} · ${num(swp[i0])} s</div></div>
+   <div class="card"><h3>Corrente</h3><div class="big">${arrow(cdir[i0])} ${num(cur[i0], 2)}<small> nodi</small></div><div class="small">verso ${dirName(cdir[i0])}</div></div>
+   <div class="card"><h3>Livello del mare</h3><div class="big">${num(lvl[i0])}<small> cm</small></div><div class="small">${tide}${ext.length ? '<br>' + ext.slice(0, 2).map(([n, i]) => `${n} ${hh(i)} (${num(lvl[i])} cm)`).join('<br>') : ''}</div></div>
+   <div class="card"><h3>Temperatura</h3><div class="big">${num(sst[i0], 1)}<small> °C mare</small></div><div class="small">aria ${num(H.temperature_2m[i0])} °C · nuvole ${num(H.cloud_cover[i0])}%</div></div>
+   <div class="card"><h3>Pressione</h3><div class="big">${num(pr[i0])}<small> hPa</small></div><div class="small">${trend == null ? '' : (trend > 0.5 ? 'in aumento ' : trend < -0.5 ? 'in calo ' : 'stabile ') + (trend > 0 ? '+' : '') + trend.toFixed(1) + ' in 3 ore'}</div></div>
+   <div class="card"><h3>Sole e luna</h3><div class="small">Alba ${sr ? sr.slice(11, 16) : '–'} · tramonto ${ss ? ss.slice(11, 16) : '–'}<br>${moon.name}, ${Math.round(moon.ill * 100)}% illuminata<br>Attività indicativa: ${'●'.repeat(act)}${'○'.repeat(5 - act)}</div></div>
+  </div>
+  <h3 class="small" style="margin:14px 0 6px">USCITA NELLE PROSSIME 24 ORE (BLOCCHI DI 3 ORE)</h3>
+  <div class="chips">${chips.join('')}</div>
+  <div class="small" style="margin:4px 0 12px">Verde: vento fino a 12 nodi e onda fino a 0,8 m. Giallo: fino a 18 nodi e 1,5 m. Rosso: oltre, o raffiche sopra 25 nodi. Sintesi indicativa, decidi tu in base alla tua barca.</div>
+  <h3 class="small" style="margin:6px 0">PROSSIME ORE</h3><div class="tablewrap">${tb}</div>
+  <h3 class="small" style="margin:14px 0 6px">VENTO E RAFFICHE (NODI), 48 ORE</h3>${chart(H.time, [{v: gust, c: '#ff9f6b', w: 1.2}, {v: wind, c: '#18c0d8'}], i0, end - 1, 'kn', i0)}
+  <h3 class="small" style="margin:14px 0 6px">ALTEZZA ONDA (M)</h3>${chart(H.time, [{v: wave, c: '#3ecf8e'}], i0, end - 1, 'm', i0)}
+  <h3 class="small" style="margin:14px 0 6px">CORRENTE (NODI)</h3>${chart(H.time, [{v: cur, c: '#f5c542'}], i0, end - 1, 'kn', i0)}
+  <h3 class="small" style="margin:14px 0 6px">LIVELLO DEL MARE (CM)</h3>${chart(H.time, [{v: lvl, c: '#b58cff'}], i0, end - 1, 'cm', i0)}
+  <h3 class="small" style="margin:14px 0 6px">PRESSIONE (HPA)</h3>${chart(H.time, [{v: pr, c: '#e8f3f8'}], i0 - 24, end - 1, 'hPa', i0)}
+  <p class="small">Meteo e mare: Open-Meteo.com, uso non commerciale. I dati marini hanno risoluzione di alcuni chilometri e sono meno precisi sotto costa. Nel Mediterraneo la marea è di pochi centimetri, quindi il livello e la corrente dipendono molto anche da vento e pressione. Non usare per la navigazione.</p>`;
+}
+
+// ---------- vista 3D ----------
+let T = null;
+const loadScript = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('script non caricato')); document.head.append(s); });
+async function open3d() {
+  if (!G) { alert('La batimetria non è ancora caricata.'); return; }
+  const b = map.getBounds();
+  const [x0, y1] = mercOf(b.getSouth(), b.getWest()), [x1, y0] = mercOf(b.getNorth(), b.getEast());
+  const c0 = Math.max(0, Math.floor((x0 - G.mx0) / G.cell)), c1 = Math.min(G.w - 1, Math.ceil((x1 - G.mx0) / G.cell));
+  const r0 = Math.max(0, Math.floor((G.my1 - y0) / G.cell)), r1 = Math.min(G.h - 1, Math.ceil((G.my1 - y1) / G.cell));
+  if (c1 - c0 < 10 || r1 - r0 < 10) { alert('Allontana la mappa e inquadra una zona coperta dai dati MaGIC.'); return; }
+  $('v3d').hidden = false; $('v3dmsg').hidden = false;
+  try {
+    if (!window.THREE) await loadScript('https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js');
+    if (!THREE.OrbitControls) await loadScript('https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js');
+  } catch (e) { $('v3dmsg').textContent = 'Vista 3D non disponibile: servono rete e WebGL.'; return; }
+  close3d(true);
+  const o = opts(), stride = Math.ceil(Math.max(c1 - c0, r1 - r0) / 320);
+  const cols = Math.floor((c1 - c0) / stride) + 1, rows = Math.floor((r1 - r0) / stride) + 1;
+  const cx = (cols - 1) * stride * G.cell / 2, cy = (rows - 1) * stride * G.cell / 2;
+  const pos = new Float32Array(cols * rows * 3), col = new Float32Array(cols * rows * 3), dep = new Float32Array(cols * rows).fill(NaN);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const k = j * cols + i, v = grid[(r0 + j * stride) * G.w + (c0 + i * stride)];
+    pos[k * 3] = i * stride * G.cell - cx; pos[k * 3 + 2] = j * stride * G.cell - cy;
+    if (v !== NODATA) { dep[k] = -v / G.scale; const cc = colorAt(dep[k], o); col[k * 3] = cc[0] / 255; col[k * 3 + 1] = cc[1] / 255; col[k * 3 + 2] = cc[2] / 255; }
+  }
+  const idx = [];
+  for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
+    const a = j * cols + i, bq = a + 1, c = a + cols, d = c + 1;
+    if ([a, bq, c, d].some(q => isNaN(dep[q]))) continue;
+    idx.push(a, c, bq, bq, c, d);
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geom.setAttribute('color', new THREE.BufferAttribute(col, 3)); geom.setIndex(idx);
+  const ex = () => +$('ex3').value / Math.cos(38.1 * Math.PI / 180);
+  const setY = () => { for (let k = 0; k < dep.length; k++) pos[k * 3 + 1] = isNaN(dep[k]) ? 0 : -dep[k] * ex(); geom.attributes.position.needsUpdate = true; geom.computeVertexNormals(); };
+  const host = $('v3dcanvas'), renderer = new THREE.WebGLRenderer({antialias: true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(host.clientWidth, host.clientHeight); host.prepend(renderer.domElement);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x06283d);
+  const span = Math.max(cols, rows) * stride * G.cell;
+  const cam = new THREE.PerspectiveCamera(50, host.clientWidth / host.clientHeight, span / 500, span * 6);
+  cam.position.set(0, span * 0.35, span * 0.8);
+  const ctl = new THREE.OrbitControls(cam, renderer.domElement); ctl.target.set(0, -span * 0.03, 0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x223344, 0.7));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(-1, 1.2, -1); scene.add(sun);
+  scene.add(new THREE.Mesh(geom, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide})));
+  setY();
+  const marks = [], gx = (c0 * G.cell + cx), gy = (r0 * G.cell + cy);
+  const mark = (lat, lon, color) => {
+    const [mx, my] = mercOf(lat, lon), d = depthAt(lat, lon); if (d == null) return;
+    const m = new THREE.Mesh(new THREE.SphereGeometry(span * 0.006, 12, 8), new THREE.MeshBasicMaterial({color}));
+    m.userData.d = d; m.position.set(mx - G.mx0 - gx, -d * ex(), G.my1 - my - gy); scene.add(m); marks.push(m);
+  };
+  all('spots').then(ss => ss.forEach(s => mark(s.lat, s.lon, 0xd62828)));
+  if (here) mark(here.lat, here.lon, 0x00aaff);
+  const resize = () => { renderer.setSize(host.clientWidth, host.clientHeight); cam.aspect = host.clientWidth / host.clientHeight; cam.updateProjectionMatrix(); };
+  addEventListener('resize', resize);
+  let alive = true;
+  (function loop() { if (!alive) return; ctl.update(); renderer.render(scene, cam); requestAnimationFrame(loop); })();
+  $('ex3').oninput = () => { setY(); marks.forEach(m => m.position.y = -m.userData.d * ex()); };
+  T = {renderer, geom, resize, stop: () => { alive = false; }};
+}
+function close3d(keepOpen) {
+  if (T) { T.stop(); removeEventListener('resize', T.resize); T.geom.dispose(); T.renderer.dispose(); T.renderer.domElement.remove(); T = null; }
+  if (keepOpen !== true) $('v3d').hidden = true;
+}
+$('b3d').onclick = open3d;
+$('v3dclose').onclick = () => close3d();
+</script>
+</body>
+</html>
