@@ -69,11 +69,26 @@ svg.chart{width:100%;height:auto;display:block;background:var(--panel);border-ra
 .leaflet-popup-content button{background:#e8f1f5;color:#06283d}
 dialog{width:88%;max-width:420px;border:0;border-radius:14px;background:var(--panel);color:var(--txt)}
 dialog input,dialog textarea{width:100%;margin:4px 0}
+.sym{width:32px;height:32px;border-radius:50%;background:#d62828;border:2px solid #fff;box-shadow:0 1px 4px #0008;display:flex;align-items:center;justify-content:center}
+.sym svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sym.armed{transform:scale(1.35);box-shadow:0 0 0 6px #ffd00099}
+.icons{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.icons label{cursor:pointer}.icons input{display:none}
+.icons .sym{width:38px;height:38px;opacity:.55;box-shadow:none}
+.icons input:checked+.sym{opacity:1;outline:3px solid #ffd000}
+.hintd{font-size:11px;opacity:.7;margin:2px 0}
 #v3d{position:fixed;inset:0;z-index:5000;background:#06283d;display:flex;flex-direction:column}
-#v3dbar{display:flex;gap:8px;align-items:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom));font-size:14px}
-#v3dbar input{flex:1;padding:0}
+#v3dbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom));font-size:14px}
+#v3dbar input{flex:1;min-width:70px;padding:0}
+#v3dbar span{font-size:12px}
 #v3dcanvas{flex:1;position:relative;min-height:0}
-#v3dmsg{position:absolute;top:8px;left:12px;right:12px;font-size:13px;pointer-events:none}
+#v3dread{position:absolute;left:12px;right:12px;bottom:10px;background:#0a2f4acc;border-radius:10px;padding:8px 10px;font-size:14px;pointer-events:none}
+#v3dcomp{position:absolute;right:12px;top:10px;width:46px;height:46px;border-radius:50%;background:#0a2f4acc;border:1px solid #fff6;pointer-events:none}
+#v3dn{position:absolute;inset:0;display:flex;justify-content:center;font-weight:700;font-size:15px;color:#ff6b5a;transform-origin:50% 50%}
+#v3dpad{position:absolute;right:10px;bottom:60px;display:flex;flex-direction:column;align-items:center;gap:2px}
+#v3dpad div{display:flex;gap:2px}#v3dpad button{width:42px;height:38px;padding:0;opacity:.85}
+#v3dbar button{padding:8px 10px;white-space:nowrap}
+#v3dmsg{max-width:75%;position:absolute;top:8px;left:12px;right:12px;font-size:13px;pointer-events:none}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -109,7 +124,7 @@ dialog input,dialog textarea{width:100%;margin:4px 0}
 <label>Opacità <input id="op" type="range" min="0.2" max="1" step="0.05" value="0.85"></label>
 <label>Isobate <select id="iso"><option value="0">Nessuna</option><option value="f50">Ogni 50 m</option><option value="f20">Ogni 20 m</option><option value="f10" selected>Ogni 10 m</option><option value="f5">Fini, ogni 5 m</option><option value="f2">Fini, ogni 2 m</option><option value="f1">Fini, ogni 1 m</option><option value="v10">10 m originali (solo golfo di Castellammare)</option></select></label>
 <div id="isohint" class="small"></div>
-<label>Carta 15 m (golfo) <select id="det"><option value="0">Spenta</option><option value="1">Accesa (copre i colori)</option></select></label>
+<label>Rilievo 15 m (solo golfo di Castellammare) <select id="det"><option value="0">Spento</option><option value="1">Acceso (ombre trasparenti sopra i colori)</option></select></label>
 <div id="legend"></div><div class="legrow"><span id="lmin"></span><span id="lmax"></span></div>
 <div class="small" style="margin-top:6px">Batimetria MaGIC: Dipartimento della Protezione Civile e CNR-IGAG, CC BY 4.0. Non adatta alla navigazione. Tocca la mappa per leggere la profondità.</div>
 <button id="panelclose" style="margin-top:8px;width:100%">Chiudi</button>
@@ -147,16 +162,17 @@ dialog input,dialog textarea{width:100%;margin:4px 0}
 <input id="file" type="file" hidden>
 <dialog id="dlg">
 <form method="dialog">
-<b>Nuovo spot</b>
+<b id="dlgTitle">Nuovo spot</b>
 <input id="name" placeholder="Nome">
+<div class="small">Simbolo</div><div class="icons" id="icons"></div>
 <textarea id="note" placeholder="Note"></textarea>
 <input id="photo" type="file" accept="image/*">
 <button value="ok">Salva</button> <button value="no">Annulla</button>
 </form>
 </dialog>
 <div id="v3d" hidden>
-<div id="v3dcanvas"><div id="v3dmsg">Trascina per ruotare, pizzica per ingrandire. Mostra la zona visibile sulla mappa.</div></div>
-<div id="v3dbar"><span>Rilievo</span><input id="ex3" type="range" min="1" max="12" step="1" value="4"><button id="v3dclose">Chiudi</button></div>
+<div id="v3dcanvas"><div id="v3dmsg"></div><div id="v3dread" hidden></div><div id="v3dcomp"><div id="v3dn">N</div></div><div id="v3dpad"><button id="p3u">▲</button><div><button id="p3l">◀</button><button id="p3d">▼</button><button id="p3r">▶</button></div></div></div>
+<div id="v3dbar"><button id="z3o">−</button><button id="z3i">+</button><button id="v3sync">Come 2D</button><span>Rilievo</span><input id="ex3" type="range" min="1" max="12" step="1" value="4"><button id="v3dto">Vai in 2D</button><button id="v3dclose">Chiudi</button></div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -438,7 +454,7 @@ $('det').onchange = async () => {
   try {
     if (!detail) {
       const m = await fetch('dettaglio.json').then(r => r.json());
-      detail = L.imageOverlay('dettaglio.webp', m.bounds, {opacity: 0.95, interactive: false});
+      detail = L.imageOverlay('dettaglio.webp', m.bounds, {opacity: 1, interactive: false});
     }
     detail.addTo(map).bringToFront();
   } catch (e) { alert('Carta dettagliata non caricata: ' + e.message); $('det').value = '0'; }
@@ -461,7 +477,11 @@ map.on('click', async e => {
   $('results').hidden = true;
   const pop = L.popup().setLatLng(e.latlng).setContent('Leggo la profondità…').openOn(map);
   const d = await depthAsync(e.latlng.lat, e.latlng.lng);
-  pop.setContent(d == null ? 'Nessun dato MaGIC qui' : 'Profondità carta: circa ' + Math.round(d) + ' m');
+  const box = document.createElement('div'); box.className = 'pop';
+  const t = document.createElement('div'); t.textContent = d == null ? 'Nessun dato MaGIC qui' : 'Profondità carta: circa ' + Math.round(d) + ' m'; box.append(t);
+  const c = document.createElement('div'); c.className = 'small'; c.textContent = e.latlng.lat.toFixed(5) + ', ' + e.latlng.lng.toFixed(5); box.append(c);
+  const bt = document.createElement('button'); bt.textContent = '+ Nuovo spot qui'; bt.onclick = () => { map.closePopup(); newSpotAt(e.latlng.lat, e.latlng.lng); }; box.append(bt);
+  pop.setContent(box);
 });
 
 // ---------- dati personali ----------
@@ -479,6 +499,59 @@ function distKm(a, b) {
 }
 const fmtDist = km => km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km';
 
+const ICONS = {
+  dot: ['Punto', '<circle cx="12" cy="12" r="4" fill="#fff"/>'],
+  fish: ['Pesce', '<path d="M3 12c3-5 9-6 13-2l5-3v10l-5-3c-4 4-10 3-13-2z"/><circle cx="8" cy="11" r=".8" fill="#fff"/>'],
+  rock: ['Roccia', '<path d="M3 19l4-9 4 3 3-6 7 12z"/>'],
+  weed: ['Alghe', '<path d="M7 21c-2-5 2-7 0-12M12 21c-2-6 3-8 0-16M17 21c-2-5 2-7 0-12"/>'],
+  wreck: ['Relitto', '<path d="M3 15h18l-2 4H5zM8 15V9l4 2 4-5v9"/>'],
+  anchor: ['Ancora', '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M7 12h10M5 15c1 4 4 6 7 6s6-2 7-6"/>'],
+  star: ['Stella', '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'],
+  flag: ['Bandiera', '<path d="M6 21V4M6 5h12l-3 4 3 4H6"/>']
+};
+const iconSvg = k => '<svg viewBox="0 0 24 24">' + (ICONS[k] || ICONS.dot)[1] + '</svg>';
+const symHtml = k => '<div class="sym">' + iconSvg(k) + '</div>';
+$('icons').innerHTML = Object.keys(ICONS).map(k => `<label title="${ICONS[k][0]}"><input type="radio" name="ic" value="${k}"><div class="sym">${iconSvg(k)}</div></label>`).join('');
+const setIconPick = k => { const r = document.querySelector(`#icons input[value="${k || 'dot'}"]`); if (r) r.checked = true; };
+let pending, editing = null;
+function newSpotAt(lat, lon) {
+  pending = {lat, lon}; editing = null;
+  $('dlg').querySelector('form').reset(); setIconPick('dot'); $('dlgTitle').textContent = 'Nuovo spot';
+  $('dlg').returnValue = ''; $('dlg').showModal();
+}
+function editSpot(s) {
+  editing = s; $('dlg').querySelector('form').reset(); $('dlgTitle').textContent = 'Modifica spot';
+  $('name').value = s.name || ''; $('note').value = s.note || ''; setIconPick(s.icon);
+  $('dlg').returnValue = ''; $('dlg').showModal();
+}
+// trascinamento: tieni premuto ~0,5 s sul punto, poi trascina
+function longDrag(m, s) {
+  const el = m.getElement(); let timer = null, armed = false, moved = false;
+  const clear = () => { clearTimeout(timer); timer = null; };
+  const down = ev => {
+    if (ev.button > 0) return;
+    const x0 = ev.clientX, y0 = ev.clientY; moved = false;
+    timer = setTimeout(() => { armed = true; el.firstChild.classList.add('armed'); map.dragging.disable(); map.closePopup(); navigator.vibrate?.(30); }, 500);
+    const mv = e => {
+      if (!armed) { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) clear(); return; }
+      e.preventDefault(); moved = true;
+      const r = map.getContainer().getBoundingClientRect();
+      m.setLatLng(map.containerPointToLatLng([e.clientX - r.left, e.clientY - r.top]));
+    };
+    const up = async () => {
+      document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+      clear();
+      if (armed) {
+        armed = false; map.dragging.enable(); el.firstChild.classList.remove('armed');
+        if (moved) { const ll = m.getLatLng(); const {_d, ...rec} = s; rec.lat = ll.lat; rec.lon = ll.lng; await put('spots', rec); setTimeout(() => { draw(); renderSpotsPage(); }, 0); }
+      }
+    };
+    document.addEventListener('pointermove', mv, {passive: false}); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+  };
+  el.addEventListener('pointerdown', down);
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.style.touchAction = 'none';
+}
 async function draw() {
   if (!db) return;
   spotsLayer.clearLayers(); tracksLayer.clearLayers(); spotMarkers.clear();
@@ -494,11 +567,13 @@ async function draw() {
     if (s.note) add('div', s.note);
     if (s.photo && s.photo.startsWith('data:image/')) add('img', '').src = s.photo;
     add('button', 'Meteo qui').onclick = () => { meteoTarget = 'spot:' + s.id; showTab('vMeteo'); };
+    add('button', 'Modifica').onclick = () => { map.closePopup(); editSpot(s); };
     add('button', 'Rinomina').onclick = () => renameSpot(s);
     add('button', 'Elimina').onclick = async () => {
       if (confirm('Eliminare questo spot?')) { await req(store('spots', 'readwrite').delete(s.id)); draw(); }
     };
-    const m = L.circleMarker([s.lat, s.lon], {radius: 8, color: '#fff', fillColor: '#d62828', fillOpacity: 1, bubblingMouseEvents: false}).bindPopup(box).addTo(spotsLayer);
+    const m = L.marker([s.lat, s.lon], {icon: L.divIcon({className: '', html: symHtml(s.icon), iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -16]}), bubblingMouseEvents: false}).bindPopup(box).addTo(spotsLayer);
+    longDrag(m, s);
     m.on('popupopen', async () => { const d = await depthAsync(s.lat, s.lon); dl.textContent = d == null ? '' : 'Profondità carta: circa ' + Math.round(d) + ' m'; });
     spotMarkers.set(s.id, m);
   }
@@ -534,11 +609,9 @@ $('rec').onclick = async () => {
   $('rec').textContent = current ? 'Stop' : 'Traccia';
   $('rec').classList.toggle('on', !!current);
 };
-let pending;
 $('add').onclick = () => {
   const p = here && follow ? here : {lat: map.getCenter().lat, lon: map.getCenter().lng};
-  pending = {lat: p.lat, lon: p.lon};
-  $('dlg').querySelector('form').reset(); $('dlg').returnValue = ''; $('dlg').showModal();
+  newSpotAt(p.lat, p.lon);
 };
 function shrink(file) {
   return new Promise((ok, ko) => {
@@ -555,7 +628,10 @@ function shrink(file) {
 $('dlg').onclose = async () => {
   if ($('dlg').returnValue !== 'ok') return;
   const f = $('photo').files[0];
-  const s = {id: uid(), ...pending, name: $('name').value, note: $('note').value, created: Date.now()};
+  const ic = (document.querySelector('#icons input:checked') || {}).value || 'dot';
+  let s;
+  if (editing) { const {_d, ...r0} = editing; s = {...r0, name: $('name').value, note: $('note').value, icon: ic}; }
+  else s = {id: uid(), ...pending, name: $('name').value, note: $('note').value, icon: ic, created: Date.now()};
   if (f) try { s.photo = await shrink(f); } catch { alert('Foto non leggibile, salvo lo spot senza.'); }
   await put('spots', s); draw(); renderSpotsPage();
 };
@@ -849,77 +925,169 @@ function renderMeteo(box, p, data) {
 // ---------- vista 3D (da una baia a tutta Italia) ----------
 let T = null;
 const loadScript = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('script non caricato')); document.head.append(s); });
+let V = null; // stato 3D: centro e lato della finestra in metri Mercator
 async function open3d() {
   if (!IDX) { alert('La batimetria non è ancora caricata.'); return; }
-  const b = map.getBounds();
-  const [x0, yN] = mercOf(b.getNorth(), b.getWest()), [x1, yS] = mercOf(b.getSouth(), b.getEast());
-  let level = 'f', cell = F;
-  if (Math.max(x1 - x0, yN - yS) / F > 1800) { level = 'c'; cell = C; }
-  const gx0 = Math.max(0, Math.floor((x0 - IDX.X0) / cell)), gy0 = Math.max(0, Math.floor((IDX.Y0 - yN) / cell));
-  const gx1 = Math.floor((x1 - IDX.X0) / cell), gy1 = Math.floor((IDX.Y0 - yS) / cell);
-  const w = gx1 - gx0 + 1, h = gy1 - gy0 + 1;
-  if (w < 8 || h < 8) { alert('Allontana un po\' la mappa.'); return; }
-  const stride = Math.ceil(Math.max(w, h) / 320), mw = Math.floor((w - 1) / stride) + 1, mh = Math.floor((h - 1) / stride) + 1;
-  $('v3d').hidden = false; $('v3dmsg').hidden = false; $('v3dmsg').textContent = 'Carico i dati…';
+  $('v3d').hidden = false; $('v3dmsg').textContent = 'Carico i dati…'; $('v3dread').hidden = true;
   close3d(true);
   try {
     if (!window.THREE) await loadScript('https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js');
     if (!THREE.OrbitControls) await loadScript('https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js');
   } catch (e) { $('v3dmsg').textContent = 'Vista 3D non disponibile: servono rete e WebGL.'; return; }
-  let dep;
-  try { dep = await getWindow(level, gx0, gy0, mw, mh, stride); } catch (e) { $('v3dmsg').textContent = 'Dati non caricati: ' + e.message; return; }
-  let lo = Infinity, hi = -Infinity;
-  for (const v of dep) if (!isNaN(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
-  if (lo === Infinity) { $('v3dmsg').textContent = 'Nessun dato MaGIC in quest\'area. Sposta la mappa sul mare.'; return; }
-  $('v3dmsg').textContent = 'Trascina per ruotare, pizzica per ingrandire. ' + (level === 'c' ? 'Vista d\'insieme: avvicina la mappa per più dettaglio.' : 'Mostra la zona visibile sulla mappa.');
-  const o = {...opts(), dmin: lo, dmax: Math.max(hi, lo + 10)};
-  const cols = mw, rows = mh, pos = new Float32Array(cols * rows * 3), col = new Float32Array(cols * rows * 3);
-  const step = stride * cell, cx = (cols - 1) * step / 2, cy = (rows - 1) * step / 2;
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-    const k = j * cols + i;
-    pos[k * 3] = i * step - cx; pos[k * 3 + 2] = j * step - cy;
-    if (!isNaN(dep[k])) { const cc = colorAt(dep[k], o); col[k * 3] = cc[0] / 255; col[k * 3 + 1] = cc[1] / 255; col[k * 3 + 2] = cc[2] / 255; }
-  }
-  const idx = [];
-  for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
-    const a = j * cols + i, bq = a + 1, c = a + cols, d = c + 1, ok = q => !isNaN(dep[q]);
-    if (ok(a) && ok(c) && ok(bq)) idx.push(a, c, bq);
-    if (ok(bq) && ok(c) && ok(d)) idx.push(bq, c, d);
-  }
-  const geom = new THREE.BufferGeometry();
-  geom.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geom.setAttribute('color', new THREE.BufferAttribute(col, 3)); geom.setIndex(idx);
-  const span = Math.max(cols, rows) * step;
-  const ky = () => span / (hi * (level === 'c' ? 40 : 16)) * (+$('ex3').value / 4);
-  const setY = () => { for (let k = 0; k < dep.length; k++) pos[k * 3 + 1] = isNaN(dep[k]) ? 0 : -dep[k] * ky(); geom.attributes.position.needsUpdate = true; geom.computeVertexNormals(); };
   const host = $('v3dcanvas'), renderer = new THREE.WebGLRenderer({antialias: true});
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(host.clientWidth, host.clientHeight); host.prepend(renderer.domElement);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x06283d);
-  const cam = new THREE.PerspectiveCamera(50, host.clientWidth / host.clientHeight, span / 1000, span * 8);
-  cam.position.set(0, span * 0.45, span * 0.85);
-  const ctl = new THREE.OrbitControls(cam, renderer.domElement); ctl.target.set(0, -span * 0.03, 0);
+  const cam = new THREE.PerspectiveCamera(50, host.clientWidth / host.clientHeight, 1, 1e7);
+  const ctl = new THREE.OrbitControls(cam, renderer.domElement); ctl.screenSpacePanning = false; ctl.maxPolarAngle = Math.PI * 0.49;
   scene.add(new THREE.HemisphereLight(0xffffff, 0x223344, 0.7));
   const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(-1, 1.2, -1); scene.add(sun);
-  scene.add(new THREE.Mesh(geom, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide})));
-  setY();
-  const marks = [], ox = IDX.X0 + gx0 * cell + cx, oy = IDX.Y0 - gy0 * cell + cy;
-  const mark = async (lat, lon, color) => {
-    const [mx, my] = mercOf(lat, lon), d = await depthAsync(lat, lon); if (d == null || !T) return;
-    const m = new THREE.Mesh(new THREE.SphereGeometry(span * 0.006, 12, 8), new THREE.MeshBasicMaterial({color}));
-    m.userData.d = d; m.position.set(mx - ox, -d * ky(), oy - my); scene.add(m); marks.push(m);
-  };
+  const ray = new THREE.Raycaster();
   const resize = () => { renderer.setSize(host.clientWidth, host.clientHeight); cam.aspect = host.clientWidth / host.clientHeight; cam.updateProjectionMatrix(); };
   addEventListener('resize', resize);
-  let alive = true;
-  (function loop() { if (!alive) return; ctl.update(); renderer.render(scene, cam); requestAnimationFrame(loop); })();
-  $('ex3').oninput = () => { setY(); marks.forEach(m => m.position.y = -m.userData.d * ky()); };
-  T = {renderer, geom, resize, stop: () => { alive = false; }};
-  all('spots').then(ss => ss.forEach(s => { if (!s.hidden) mark(s.lat, s.lon, 0xd62828); }));
-  if (here) mark(here.lat, here.lon, 0x00aaff);
+  T = {renderer, scene, cam, ctl, resize, alive: true, mesh: null, geom: null, group: new THREE.Group(), busy: false, picked: null};
+  scene.add(T.group);
+  // finestra iniziale = zona visibile sulla mappa 2D
+  const b = map.getBounds(), [x0, yN] = mercOf(b.getNorth(), b.getWest()), [x1, yS] = mercOf(b.getSouth(), b.getEast());
+  V = {cx: (x0 + x1) / 2, cy: (yN + yS) / 2, side: Math.min(600000, Math.max(3000, Math.max(x1 - x0, yN - yS) * 1.05))};
+  await build3d(true);
+  (function loop() {
+    if (!T || !T.alive) return;
+    ctl.update(); renderer.render(scene, cam);
+    const az = ctl.getAzimuthalAngle(); $('v3dn').style.transform = 'rotate(' + (az * 180 / Math.PI) + 'deg)';
+    requestAnimationFrame(loop);
+  })();
+  // tocco: profondità reale nel punto
+  let down = null;
+  const el = renderer.domElement;
+  el.addEventListener('pointerdown', e => { down = {x: e.clientX, y: e.clientY, t: Date.now()}; });
+  el.addEventListener('pointerup', async e => {
+    if (!down || !T || !T.mesh) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = Date.now() - down.t; down = null;
+    if (moved > 8 || dt > 500) return;
+    const r = el.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), cam);
+    const hit = ray.intersectObject(T.mesh)[0]; if (!hit) return;
+    const mx = V.cx + hit.point.x, my = V.cy - hit.point.z, [lat, lon] = unmerc(mx, my);
+    const d = await depthAsync(lat, lon);
+    T.picked = {lat, lon};
+    if (T.pin) T.group.remove(T.pin);
+    const sz = V.side * 0.012;
+    T.pin = new THREE.Mesh(new THREE.ConeGeometry(sz * 0.6, sz * 2, 12), new THREE.MeshBasicMaterial({color: 0xffd000}));
+    T.pin.rotation.x = Math.PI; T.pin.position.set(hit.point.x, hit.point.y + sz, hit.point.z); T.group.add(T.pin);
+    const rd = $('v3dread'); rd.hidden = false;
+    rd.textContent = lat.toFixed(5) + ', ' + lon.toFixed(5) + ' · ' + (d == null ? 'nessun dato di profondità qui' : 'Profondità carta: circa ' + Math.round(d) + ' m');
+  });
+  ctl.addEventListener('end', () => recenter3d());
+}
+const kyOf = () => { const t = T; return t.span / (Math.max(t.hi, 20) * (t.level === 'c' ? 40 : 16)) * (+$('ex3').value / 4); };
+async function build3d(first) {
+  if (!T || T.busy) return; T.busy = true;
+  try {
+    const side = V.side;
+    let level = 'f', cell = F;
+    if (side / F > 1800) { level = 'c'; cell = C; }
+    const gx0 = Math.max(0, Math.floor((V.cx - side / 2 - IDX.X0) / cell)), gy0 = Math.max(0, Math.floor((IDX.Y0 - (V.cy + side / 2)) / cell));
+    const gx1 = Math.floor((V.cx + side / 2 - IDX.X0) / cell), gy1 = Math.floor((IDX.Y0 - (V.cy - side / 2)) / cell);
+    const w = gx1 - gx0 + 1, h = gy1 - gy0 + 1;
+    const stride = Math.max(1, Math.ceil(Math.max(w, h) / 360)), mw = Math.floor((w - 1) / stride) + 1, mh = Math.floor((h - 1) / stride) + 1;
+    $('v3dmsg').textContent = 'Carico i dati…';
+    const dep = await getWindow(level, gx0, gy0, mw, mh, stride);
+    if (!T) return;
+    let lo = Infinity, hi = -Infinity;
+    for (const v of dep) if (!isNaN(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    const step = stride * cell, cols = mw, rows = mh;
+    // origine della griglia in coordinate Mercator -> posizione relativa al centro V
+    const gox = IDX.X0 + gx0 * cell, goy = IDX.Y0 - gy0 * cell;
+    const pos = new Float32Array(cols * rows * 3), col = new Float32Array(cols * rows * 3);
+    const o = {...opts(), dmin: lo === Infinity ? 0 : lo, dmax: Math.max(hi, (lo === Infinity ? 0 : lo) + 10)};
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const k = j * cols + i;
+      pos[k * 3] = gox + i * step - V.cx; pos[k * 3 + 2] = V.cy - (goy - j * step);
+      if (!isNaN(dep[k])) { const cc = colorAt(dep[k], o); col[k * 3] = cc[0] / 255; col[k * 3 + 1] = cc[1] / 255; col[k * 3 + 2] = cc[2] / 255; }
+    }
+    const idx = [], ok = q => !isNaN(dep[q]);
+    for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
+      const a = j * cols + i, bq = a + 1, c = a + cols, d = c + 1;
+      if (ok(a) && ok(c) && ok(bq)) idx.push(a, c, bq);
+      if (ok(bq) && ok(c) && ok(d)) idx.push(bq, c, d);
+    }
+    if (T.mesh) { T.scene.remove(T.mesh); T.geom.dispose(); }
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geom.setAttribute('color', new THREE.BufferAttribute(col, 3)); geom.setIndex(idx);
+    Object.assign(T, {dep, level, hi: hi === -Infinity ? 100 : hi, span: side, geom, pos, mesh: new THREE.Mesh(geom, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide}))});
+    T.scene.add(T.mesh); applyY();
+    if (first) {
+      T.cam.near = side / 2000; T.cam.far = side * 12; T.cam.updateProjectionMatrix();
+      T.cam.position.set(0, side * 0.5, side * 0.8); T.ctl.target.set(0, 0, 0);
+    }
+    $('v3dmsg').textContent = (lo === Infinity ? 'Nessun dato di profondità in quest\'area: usa le frecce per spostarti. ' : '') +
+      'Finestra ' + (side >= 10000 ? Math.round(side / 1000) + ' km' : (side / 1000).toFixed(1) + ' km') + (level === 'c' ? ' · dati a 256 m, avvicina per più dettaglio' : ' · dati a 64 m') + '. Un dito ruota, due dita spostano e zoomano, tocca per la profondità.';
+    await marks3d();
+  } catch (e) { $('v3dmsg').textContent = 'Dati non caricati: ' + e.message; }
+  finally { if (T) T.busy = false; }
+}
+function applyY() {
+  const t = T, k = kyOf();
+  for (let q = 0; q < t.dep.length; q++) t.pos[q * 3 + 1] = isNaN(t.dep[q]) ? 0 : -t.dep[q] * k;
+  t.geom.attributes.position.needsUpdate = true; t.geom.computeVertexNormals(); t.geom.computeBoundingSphere(); t.geom.computeBoundingBox();
+  t.group.children.forEach(m => { if (m.userData.d != null) m.position.y = -m.userData.d * k + (m.userData.lift || 0); });
+}
+const label3d = (text, color) => {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const g = cv.getContext('2d');
+  g.font = 'bold 28px sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#000c'; g.strokeText(text, 128, 40); g.fillStyle = color; g.fillText(text, 128, 40);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true}));
+  return sp;
+};
+async function marks3d() {
+  const t = T; if (!t) return;
+  t.group.children.slice().forEach(m => { if (m !== t.pin) { t.group.remove(m); } });
+  const half = V.side / 2, sz = V.side * 0.006;
+  const mark = async (lat, lon, color, name) => {
+    const [mx, my] = mercOf(lat, lon);
+    if (Math.abs(mx - V.cx) > half || Math.abs(my - V.cy) > half) return;
+    const d = await depthAsync(lat, lon); if (d == null || T !== t) return;
+    const m = new THREE.Mesh(new THREE.SphereGeometry(sz, 12, 8), new THREE.MeshBasicMaterial({color, depthTest: false}));
+    m.renderOrder = 5; m.userData.d = d; m.position.set(mx - V.cx, 0, V.cy - my); t.group.add(m);
+    if (name) { const sp = label3d(name, '#fff'); sp.scale.set(sz * 14, sz * 3.5, 1); sp.userData.d = d; sp.userData.lift = sz * 4; sp.renderOrder = 6; sp.position.set(mx - V.cx, 0, V.cy - my); t.group.add(sp); }
+  };
+  const ss = await all('spots');
+  for (const s of ss) if (!s.hidden) await mark(s.lat, s.lon, 0xd62828, s.name);
+  if (here) await mark(here.lat, here.lon, 0x00aaff, '');
+  if (T === t) applyY();
+}
+function recenter3d() {
+  if (!T || T.busy) return;
+  const tg = T.ctl.target;
+  if (Math.abs(tg.x) < V.side * 0.22 && Math.abs(tg.z) < V.side * 0.22) return;
+  const dx = tg.x, dz = tg.z;
+  V.cx += dx; V.cy -= dz;
+  T.cam.position.x -= dx; T.cam.position.z -= dz; tg.x -= dx; tg.z -= dz;
+  if (T.pin) { T.pin.position.x -= dx; T.pin.position.z -= dz; }
+  build3d(false);
+}
+function pan3d(fwd, right) {
+  if (!T) return;
+  const c = T.cam.position, tg = T.ctl.target; let fx = tg.x - c.x, fz = tg.z - c.z; const n = Math.hypot(fx, fz) || 1; fx /= n; fz /= n;
+  const d = V.side * 0.3, dx = (fx * fwd + (-fz) * right) * d, dz = (fz * fwd + fx * right) * d;
+  c.x += dx; c.z += dz; tg.x += dx; tg.z += dz; recenter3d();
+}
+function zoomWin(f) {
+  if (!T) return; const ns = Math.min(600000, Math.max(2000, V.side * f)); if (ns === V.side) return;
+  const k = ns / V.side; V.side = ns;
+  T.cam.position.multiplyScalar(k); T.ctl.target.multiplyScalar(k);
+  T.cam.near = ns / 2000; T.cam.far = ns * 12; T.cam.updateProjectionMatrix();
+  if (T.pin) T.pin.visible = false;
+  build3d(false);
 }
 function close3d(keepOpen) {
-  if (T) { T.stop(); removeEventListener('resize', T.resize); T.geom.dispose(); T.renderer.dispose(); T.renderer.domElement.remove(); T = null; }
+  if (T) { T.alive = false; removeEventListener('resize', T.resize); T.geom && T.geom.dispose(); T.renderer.dispose(); T.renderer.domElement.remove(); T = null; }
   if (keepOpen !== true) $('v3d').hidden = true;
 }
+$('p3u').onclick = () => pan3d(1, 0); $('p3d').onclick = () => pan3d(-1, 0); $('p3l').onclick = () => pan3d(0, -1); $('p3r').onclick = () => pan3d(0, 1);
+$('z3i').onclick = () => zoomWin(0.6); $('z3o').onclick = () => zoomWin(1.7);
+$('v3sync').onclick = () => open3d();
+$('ex3').oninput = () => { if (T && T.geom) applyY(); };
+$('v3dto').onclick = () => { if (!V) return; const c = T ? T.ctl.target : {x: 0, z: 0}; const [lat, lon] = unmerc(V.cx + c.x, V.cy - c.z); const side = V.side; close3d(); map.setView([lat, lon], Math.max(5, Math.min(16, Math.round(Math.log2(40075016 * Math.cos(lat * Math.PI / 180) / (side * 0.9)))))); };
 $('b3d').onclick = open3d;
 $('v3dclose').onclick = () => close3d();
 </script>
