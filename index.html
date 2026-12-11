@@ -58,6 +58,12 @@ th,td{padding:6px 10px;text-align:center;border-bottom:1px solid var(--line)}
 th:first-child,td:first-child{position:sticky;left:0;background:var(--panel);text-align:left;color:var(--muted)}
 svg.chart{width:100%;height:auto;display:block;background:var(--panel);border-radius:12px}
 .chart text{fill:var(--muted);font-size:9px}
+#spotlist .srow .row{margin:0}
+.srow{display:flex;gap:6px;align-items:stretch;margin-bottom:6px}
+.srow .row{flex:1;min-width:0}
+.eye{flex:0 0 auto;width:74px;font-size:12px;padding:6px}
+.ren{flex:0 0 auto;width:74px;font-size:12px;padding:6px}
+.eye.off{opacity:.55;text-decoration:line-through}
 #spotlist .row{background:var(--panel);margin-bottom:6px;border-radius:12px;border:0}
 .pop img{max-width:200px;display:block;margin:6px 0}
 .leaflet-popup-content button{background:#e8f1f5;color:#06283d}
@@ -88,20 +94,22 @@ dialog input,dialog textarea{width:100%;margin:4px 0}
 <button id="center">Segui</button>
 <button id="rec">Traccia</button>
 <button id="add">Salva spot</button>
+<button id="spotsToggle">Spot ✓</button>
 <button id="mapset">Mappa</button>
 <button id="b3d">3D</button>
 </div>
 <div id="panel" hidden>
 <label>Colori <select id="pal"><option value="classica">Blu classica</option><option value="arcobaleno">Arcobaleno</option><option value="grigi">Grigi</option></select></label>
-<label>Da (m) <input id="dmin" type="range" min="20" max="170" step="5" value="20"></label>
-<label>A (m) <input id="dmax" type="range" min="40" max="180" step="5" value="180"></label>
+<label>Scala <select id="scl"><option value="prog">Progressiva (più dettaglio sotto costa)</option><option value="lin">Lineare</option></select></label>
+<label>Da (m) <input id="dmin" type="range" min="0" max="500" step="5" value="0"></label>
+<label>A (m) <input id="dmax" type="range" min="40" max="3000" step="10" value="500"></label>
 <label>Ombreggiatura <input id="shade" type="range" min="0" max="1" step="0.05" value="0.8"></label>
 <label>Rilievo <input id="ex" type="range" min="1" max="12" step="1" value="5"></label>
 <label>Luce da <select id="az"><option value="315">Nord-Ovest</option><option value="45">Nord-Est</option><option value="135">Sud-Est</option><option value="225">Sud-Ovest</option></select></label>
 <label>Opacità <input id="op" type="range" min="0.2" max="1" step="0.05" value="0.85"></label>
-<label>Isobate <select id="iso"><option value="0">Nessuna</option><option value="10" selected>Ogni 10 m (originali)</option><option value="20">Ogni 20 m</option><option value="50">Ogni 50 m</option><option value="f5">Fini, ogni 5 m</option><option value="f2">Fini, ogni 2 m</option><option value="f1">Fini, ogni 1 m</option></select></label>
+<label>Isobate <select id="iso"><option value="0">Nessuna</option><option value="f50">Ogni 50 m</option><option value="f20">Ogni 20 m</option><option value="f10" selected>Ogni 10 m</option><option value="f5">Fini, ogni 5 m</option><option value="f2">Fini, ogni 2 m</option><option value="f1">Fini, ogni 1 m</option><option value="v10">10 m originali (solo golfo di Castellammare)</option></select></label>
 <div id="isohint" class="small"></div>
-<label>Carta 15 m <select id="det"><option value="0">Spenta</option><option value="1">Accesa (copre i colori)</option></select></label>
+<label>Carta 15 m (golfo) <select id="det"><option value="0">Spenta</option><option value="1">Accesa (copre i colori)</option></select></label>
 <div id="legend"></div><div class="legrow"><span id="lmin"></span><span id="lmax"></span></div>
 <div class="small" style="margin-top:6px">Batimetria MaGIC: Dipartimento della Protezione Civile e CNR-IGAG, CC BY 4.0. Non adatta alla navigazione. Tocca la mappa per leggere la profondità.</div>
 <button id="panelclose" style="margin-top:8px;width:100%">Chiudi</button>
@@ -111,6 +119,7 @@ dialog input,dialog textarea{width:100%;margin:4px 0}
 <section id="vSpots" class="view"><div class="page">
 <h2>Spot salvati</h2>
 <div class="bar"><input id="sq" type="search" placeholder="Filtra per nome o note"><select id="ssort"><option value="name">Nome</option><option value="dist">Distanza</option><option value="new">Più recenti</option></select></div>
+<div class="bar"><button id="showAll">Mostra tutti</button><button id="hideAll">Nascondi tutti</button></div>
 <div id="spotlist"></div>
 </div></section>
 
@@ -126,7 +135,7 @@ dialog input,dialog textarea{width:100%;margin:4px 0}
 <div class="bar" style="margin-top:10px"><button id="imp">Importa GPX</button><button id="exp">Esporta GPX</button></div>
 <div class="bar"><button id="bak">Backup completo con foto</button></div>
 <p class="small">I tuoi spot, le tracce e le foto restano solo su questo telefono. Per portarli sul plotter Lowrance, esporta il GPX e copialo sulla scheda microSD con la funzione di importazione dati del plotter. Per il percorso inverso, esporta dal plotter in GPX e usa Importa. Controlla sul tuo modello Elite FS i formati accettati.</p>
-<p class="small">Mappe: © OpenStreetMap, EMODnet Bathymetry, MaGIC (Protezione Civile e CNR-IGAG, CC BY 4.0). Meteo e onde: Open-Meteo.com, uso non commerciale. Quest'app non va usata per la navigazione.</p>
+<p class="small">Mappe: © OpenStreetMap, EMODnet Bathymetry, MaGIC (Protezione Civile e CNR-IGAG, CC BY 4.0; dove manca la griglia numerica, ricostruita dalle isobate). Meteo e onde: Open-Meteo.com, uso non commerciale. Quest'app non va usata per la navigazione.</p>
 </div></section>
 </main>
 <nav id="tabs">
@@ -147,7 +156,7 @@ dialog input,dialog textarea{width:100%;margin:4px 0}
 </dialog>
 <div id="v3d" hidden>
 <div id="v3dcanvas"><div id="v3dmsg">Trascina per ruotare, pizzica per ingrandire. Mostra la zona visibile sulla mappa.</div></div>
-<div id="v3dbar"><span>Rilievo</span><input id="ex3" type="range" min="1" max="20" step="1" value="8"><button id="v3dclose">Chiudi</button></div>
+<div id="v3dbar"><span>Rilievo</span><input id="ex3" type="range" min="1" max="12" step="1" value="4"><button id="v3dclose">Chiudi</button></div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -171,9 +180,14 @@ function showTab(id) {
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 
-// ---------- batimetria MaGIC ----------
-let G = null, grid = null, isoData = null, overlay = null;
-const NODATA = -32768;
+// ---------- batimetria MaGIC (tutta Italia, a tessere) ----------
+const SPH = L.Projection.SphericalMercator;
+const mercOf = (lat, lon) => { const p = SPH.project(L.latLng(lat, lon)); return [p.x, p.y]; };
+const R_E = 6378137;
+const unmerc = (x, y) => [(2 * Math.atan(Math.exp(y / R_E)) - Math.PI / 2) * 180 / Math.PI, x / R_E * 180 / Math.PI];
+let IDX = null, isoData = null;
+const F = 64, C = 256, TS = 512;
+const tileCache = new Map(), compCache = new Map(), compDone = new Map(), packBuf = new Map();
 const PALS = {
   classica: [[0, [185, 236, 245]], [.2, [111, 195, 230]], [.45, [58, 143, 208]], [.65, [42, 95, 180]], [.85, [29, 58, 134]], [1, [16, 31, 82]]],
   arcobaleno: [[0, [215, 48, 39]], [.2, [253, 174, 97]], [.4, [255, 255, 191]], [.6, [171, 217, 233]], [.8, [69, 117, 180]], [1, [49, 54, 149]]],
@@ -189,29 +203,122 @@ function ramp(pal, t) {
   return s[s.length - 1][1];
 }
 const opts = () => ({pal: $('pal').value, dmin: +$('dmin').value, dmax: Math.max(+$('dmax').value, +$('dmin').value + 10),
-  shade: +$('shade').value, ex: +$('ex').value, az: +$('az').value * Math.PI / 180, op: +$('op').value});
-const colorAt = (d, o) => ramp(o.pal, (d - o.dmin) / (o.dmax - o.dmin));
-function mercOf(lat, lon) { const p = L.Projection.SphericalMercator.project(L.latLng(lat, lon)); return [p.x, p.y]; }
-function depthAt(lat, lon) {
-  if (!G) return null;
-  const [mx, my] = mercOf(lat, lon);
-  const c = Math.floor((mx - G.mx0) / G.cell), r = Math.floor((G.my1 - my) / G.cell);
-  if (c < 0 || r < 0 || c >= G.w || r >= G.h) return null;
-  const v = grid[r * G.w + c];
-  return v === NODATA ? null : -v / G.scale;
+  scl: $('scl').value, shade: +$('shade').value, ex: +$('ex').value, az: +$('az').value * Math.PI / 180, op: +$('op').value});
+const colorAt = (d, o) => { let t = (d - o.dmin) / (o.dmax - o.dmin); if (o.scl === 'prog') t = Math.sqrt(Math.min(1, Math.max(0, t))); return ramp(o.pal, t); };
+
+async function fetchBlob(pack, off, len) {
+  if (packBuf.has(pack)) return packBuf.get(pack).slice(off, off + len);
+  const r = await fetch(IDX.packs[pack], {headers: {Range: 'bytes=' + off + '-' + (off + len - 1)}});
+  if (r.status === 206) return await r.arrayBuffer();
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const buf = await r.arrayBuffer(); packBuf.set(pack, buf);
+  return buf.slice(off, off + len);
 }
-function renderBathy() {
-  if (!G) return;
-  const o = opts(), {w, h} = G;
-  const ground = G.cell * Math.cos(38.1 * Math.PI / 180);
-  const alt = 40 * Math.PI / 180, lx = Math.sin(o.az) * Math.cos(alt), ly = Math.cos(o.az) * Math.cos(alt), lz = Math.sin(alt);
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  const ctx = cv.getContext('2d'), img = ctx.createImageData(w, h), px = img.data;
-  const z = (i, j, d0) => { if (i < 0 || j < 0 || i >= w || j >= h) return d0; const v = grid[j * w + i]; return v === NODATA ? d0 : v / G.scale; };
+async function gunzip(buf) {
+  const s = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return await new Response(s).arrayBuffer();
+}
+function trim(m, n, also) {
+  while (m.size > n) { const k = m.keys().next().value; m.delete(k); also?.delete(k); }
+}
+function getTile(level, tx, ty) {
+  const key = level + '/' + tx + '_' + ty;
+  if (tileCache.has(key)) return tileCache.get(key);
+  const e = IDX && IDX.tiles[key];
+  const p = !e ? Promise.resolve(null) : (async () => {
+    const a = new Int16Array(await gunzip(await fetchBlob(e[0], e[1], e[2])));
+    for (let y = 0; y < TS; y++) { let acc = 0; for (let x = 0; x < TS; x++) { acc = (acc + a[y * TS + x]) << 16 >> 16; a[y * TS + x] = acc; } }
+    return a;
+  })().catch(err => { tileCache.delete(key); throw err; });
+  tileCache.set(key, p); trim(tileCache, 120);
+  return p;
+}
+// tessera fine (64 m) completata con la griglia grossolana dove manca il dato fine, in decimetri
+function getComp(tx, ty) {
+  const key = tx + '_' + ty;
+  if (compCache.has(key)) return compCache.get(key);
+  const p = (async () => {
+    const [f, c] = await Promise.all([getTile('f', tx, ty), getTile('c', tx >> 2, ty >> 2)]);
+    if (!f && !c) return null;
+    const out = new Int16Array(TS * TS), bx = (tx & 3) * 128, by = (ty & 3) * 128;
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+      let v = f ? f[y * TS + x] : 0;
+      if (!v && c) v = Math.min(32767, c[(by + (y >> 2)) * TS + bx + (x >> 2)] * 10);
+      out[y * TS + x] = v;
+    }
+    return out;
+  })().catch(err => { compCache.delete(key); throw err; });
+  compCache.set(key, p); p.then(a => compDone.set(key, a)).catch(() => {});
+  trim(compCache, 40, compDone);
+  return p;
+}
+function cellOf(lat, lon) {
+  const [mx, my] = mercOf(lat, lon);
+  return [Math.floor((mx - IDX.X0) / F), Math.floor((IDX.Y0 - my) / F)];
+}
+function depthAt(lat, lon) {
+  if (!IDX) return null;
+  const [gx, gy] = cellOf(lat, lon);
+  if (gx < 0 || gy < 0) return null;
+  const a = compDone.get((gx >> 9) + '_' + (gy >> 9));
+  if (!a) return null;
+  const v = a[(gy & 511) * TS + (gx & 511)];
+  return v ? v / 10 : null;
+}
+async function depthAsync(lat, lon) {
+  if (!IDX) return null;
+  const [gx, gy] = cellOf(lat, lon);
+  if (gx < 0 || gy < 0) return null;
+  try {
+    const a = await getComp(gx >> 9, gy >> 9);
+    const v = a ? a[(gy & 511) * TS + (gx & 511)] : 0;
+    return v ? v / 10 : null;
+  } catch { return null; }
+}
+// finestra di profondità (metri, NaN dove manca il dato) campionata ogni `stride` celle
+async function getWindow(level, gx0, gy0, w, h, stride) {
+  const gx1 = gx0 + (w - 1) * stride, gy1 = gy0 + (h - 1) * stride;
+  const tiles = new Map(), jobs = [];
+  for (let ty = Math.max(0, gy0) >> 9; ty <= gy1 >> 9; ty++) for (let tx = Math.max(0, gx0) >> 9; tx <= gx1 >> 9; tx++)
+    jobs.push((level === 'f' ? getComp(tx, ty) : getTile('c', tx, ty)).then(a => tiles.set(tx + '_' + ty, a)));
+  if (jobs.length > 400) throw new Error('area troppo grande');
+  await Promise.all(jobs);
+  const out = new Float32Array(w * h), div = level === 'f' ? 10 : 1, h2 = stride > 1 ? stride >> 1 : 0;
+  const at = (gx, gy) => { const a = gx < 0 || gy < 0 ? null : tiles.get((gx >> 9) + '_' + (gy >> 9)); return a ? a[(gy & 511) * TS + (gx & 511)] : 0; };
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const v = grid[j * w + i], p = (j * w + i) * 4;
-    if (v === NODATA) continue;
-    const e = v / G.scale;
+    const gx = gx0 + i * stride, gy = gy0 + j * stride;
+    let s = 0, n = 0;
+    for (const [dx, dy] of h2 ? [[0, 0], [h2, 0], [0, h2], [h2, h2]] : [[0, 0]]) { const v = at(gx + dx, gy + dy); if (v) { s += v; n++; } }
+    out[j * w + i] = n ? s / n / div : NaN;
+  }
+  return out;
+}
+
+// ---------- disegno della batimetria ----------
+let styleVer = 0, overlays = new Map(), ovLevel = null, renderToken = 0;
+function tileBounds(level, tx, ty) {
+  const span = TS * (level === 'f' ? F : C), x0 = IDX.X0 + tx * span, y1 = IDX.Y0 - ty * span;
+  return [unmerc(x0, y1 - span), unmerc(x0 + span, y1)];
+}
+function visibleTiles(level) {
+  const b = map.getBounds(), span = TS * (level === 'f' ? F : C);
+  const [x0, yN] = mercOf(b.getNorth(), b.getWest()), [x1, yS] = mercOf(b.getSouth(), b.getEast());
+  const t = [];
+  for (let ty = Math.floor((IDX.Y0 - yN) / span); ty <= Math.floor((IDX.Y0 - yS) / span); ty++)
+    for (let tx = Math.floor((x0 - IDX.X0) / span); tx <= Math.floor((x1 - IDX.X0) / span); tx++)
+      if (tx >= 0 && ty >= 0) t.push({tx, ty, key: level + tx + '_' + ty});
+  return t.length > 150 ? [] : t;
+}
+function shadeTile(level, a, tx, ty, o) {
+  const div = level === 'f' ? 10 : 1, cell = level === 'f' ? F : C, span = TS * cell;
+  const lat = unmerc(0, IDX.Y0 - ty * span - span / 2)[0], ground = cell * Math.cos(lat * Math.PI / 180);
+  const alt = 40 * Math.PI / 180, lx = Math.sin(o.az) * Math.cos(alt), ly = Math.cos(o.az) * Math.cos(alt), lz = Math.sin(alt);
+  const cv = document.createElement('canvas'); cv.width = TS; cv.height = TS;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(TS, TS), px = img.data;
+  const z = (i, j, e0) => { if (i < 0 || j < 0 || i >= TS || j >= TS) return e0; const v = a[j * TS + i]; return v ? -v / div : e0; };
+  for (let j = 0; j < TS; j++) for (let i = 0; i < TS; i++) {
+    const v = a[j * TS + i]; if (!v) continue;
+    const e = -v / div, p = (j * TS + i) * 4;
     const dzdx = (z(i + 1, j, e) - z(i - 1, j, e)) / (2 * ground) * o.ex;
     const dzdy = (z(i, j - 1, e) - z(i, j + 1, e)) / (2 * ground) * o.ex;
     const inv = 1 / Math.sqrt(dzdx * dzdx + dzdy * dzdy + 1);
@@ -221,37 +328,51 @@ function renderBathy() {
     px[p] = Math.min(255, c[0] * m); px[p + 1] = Math.min(255, c[1] * m); px[p + 2] = Math.min(255, c[2] * m); px[p + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
-  const url = cv.toDataURL('image/png');
-  if (overlay) overlay.setUrl(url); else overlay = L.imageOverlay(url, G.bounds, {opacity: o.op, interactive: false}).addTo(map);
-  overlay.setOpacity(o.op);
-  $('legend').style.background = `linear-gradient(90deg,${PALS[o.pal].map(([t, c]) => `rgb(${c.map(Math.round)}) ${t * 100}%`).join(',')})`;
+  return cv.toDataURL('image/png');
+}
+async function refreshOverlay() {
+  if (!IDX) return;
+  const tok = ++renderToken, o = opts(), level = map.getZoom() >= 11 ? 'f' : 'c';
+  if (ovLevel !== level) { overlays.forEach(l => map.removeLayer(l)); overlays.clear(); ovLevel = level; }
+  const vis = visibleTiles(level), keep = new Set(vis.map(t => t.key));
+  for (const [k, l] of overlays) if (!keep.has(k)) { map.removeLayer(l); overlays.delete(k); }
+  for (const t of vis) {
+    let a;
+    try { a = level === 'f' ? await getComp(t.tx, t.ty) : await getTile('c', t.tx, t.ty); } catch { continue; }
+    if (tok !== renderToken) return;
+    if (!a) continue;
+    const have = overlays.get(t.key);
+    if (have && have._ver === styleVer) continue;
+    const url = shadeTile(level, a, t.tx, t.ty, o);
+    if (have) { have.setUrl(url); have._ver = styleVer; have.setOpacity(o.op); }
+    else { const l = L.imageOverlay(url, tileBounds(level, t.tx, t.ty), {opacity: o.op, interactive: false}).addTo(map); l._ver = styleVer; overlays.set(t.key, l); }
+    if (detail && map.hasLayer(detail)) detail.bringToFront();
+  }
+}
+function updateLegend() {
+  const o = opts();
+  const stops = []; for (let i = 0; i <= 12; i++) { const t = i / 12, c = colorAt(o.dmin + t * (o.dmax - o.dmin), o); stops.push(`rgb(${c.map(Math.round)}) ${Math.round(t * 100)}%`); }
+  $('legend').style.background = `linear-gradient(90deg,${stops.join(',')})`;
   $('lmin').textContent = o.dmin + ' m'; $('lmax').textContent = o.dmax + ' m';
 }
+
+// ---------- isobate ----------
 const canvasR = L.canvas({padding: 0.5});
-let detail = null;
-$('det').onchange = async () => {
-  if ($('det').value === '0') { if (detail) map.removeLayer(detail); return; }
-  try {
-    if (!detail) {
-      const m = await fetch('dettaglio.json').then(r => r.json());
-      detail = L.imageOverlay('dettaglio.webp', m.bounds, {opacity: 0.95, interactive: false});
-    }
-    detail.addTo(map).bringToFront();
-  } catch (e) { alert('Carta dettagliata non caricata: ' + e.message); $('det').value = '0'; }
-};
-function drawFine(step) {
-  const hint = $('isohint');
-  if (!G) return;
-  if (map.getZoom() < 14) { hint.textContent = 'Avvicina la mappa (zoom 14 o più) per vedere le isobate fini.'; return; }
+let detail = null, isoTok = 0;
+async function drawContours(step) {
+  const tok = ++isoTok, hint = $('isohint');
+  if (!IDX) return;
   const b = map.getBounds(), M = 2;
-  const [x0, y1] = mercOf(b.getSouth(), b.getWest()), [x1, y0] = mercOf(b.getNorth(), b.getEast());
-  const c0 = Math.max(0, Math.floor((x0 - G.mx0) / G.cell) - M), c1 = Math.min(G.w - 1, Math.ceil((x1 - G.mx0) / G.cell) + M);
-  const r0 = Math.max(0, Math.floor((G.my1 - y0) / G.cell) - M), r1 = Math.min(G.h - 1, Math.ceil((G.my1 - y1) / G.cell) + M);
-  const w = c1 - c0 + 1, h = r1 - r0 + 1;
-  if (w < 3 || h < 3) { hint.textContent = 'Fuori dall\'area dei dati MaGIC.'; return; }
-  if (w * h > 600 * 600) { hint.textContent = 'Avvicina di più la mappa.'; return; }
-  const raw = new Float32Array(w * h), sm = new Float32Array(w * h);
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = grid[(r0 + j) * G.w + c0 + i]; raw[j * w + i] = v === NODATA ? NaN : -v / G.scale; }
+  const [x0, yN] = mercOf(b.getNorth(), b.getWest()), [x1, yS] = mercOf(b.getSouth(), b.getEast());
+  const gx0 = Math.floor((x0 - IDX.X0) / F) - M, gx1 = Math.floor((x1 - IDX.X0) / F) + M;
+  const gy0 = Math.floor((IDX.Y0 - yN) / F) - M, gy1 = Math.floor((IDX.Y0 - yS) / F) + M;
+  const w = gx1 - gx0 + 1, h = gy1 - gy0 + 1;
+  if (w * h > 1.3e6) { isoLayer.clearLayers(); hint.textContent = 'Avvicina la mappa per vedere le isobate.'; return; }
+  hint.textContent = 'Calcolo le isobate…';
+  let raw;
+  try { raw = await getWindow('f', gx0, gy0, w, h, 1); } catch { hint.textContent = 'Dati non disponibili senza rete.'; return; }
+  if (tok !== isoTok) return;
+  const sm = new Float32Array(w * h);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     if (isNaN(raw[j * w + i])) { sm[j * w + i] = NaN; continue; }
     let s = 0, n = 0;
@@ -261,11 +382,12 @@ function drawFine(step) {
     }
     sm[j * w + i] = s / n;
   }
-  const P = (i, j) => { const p = L.Projection.SphericalMercator.unproject(L.point(G.mx0 + (c0 + i + 0.5) * G.cell, G.my1 - (r0 + j + 0.5) * G.cell)); return [p.lat, p.lng]; };
-  const classes = {thick: [], mid: [], thin: []};
   let lo = Infinity, hi = -Infinity;
   for (const v of sm) if (!isNaN(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
-  let count = 0;
+  if (lo === Infinity) { isoLayer.clearLayers(); hint.textContent = 'Nessun dato MaGIC in questa zona.'; return; }
+  if (((hi - lo) / step + 1) * w * h > 8e7) { isoLayer.clearLayers(); hint.textContent = 'Avvicina di più la mappa per le isobate ogni ' + step + ' m.'; return; }
+  const P = (i, j) => unmerc(IDX.X0 + (gx0 + i + 0.5) * F, IDX.Y0 - (gy0 + j + 0.5) * F);
+  const classes = {thick: [], mid: [], thin: []};
   for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) {
     const cls = t % 10 === 0 ? classes.thick : t % 5 === 0 ? classes.mid : classes.thin;
     for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) {
@@ -275,7 +397,7 @@ function drawFine(step) {
       if (k === 0 || k === 15) continue;
       const f = (p, q) => (t - p) / (q - p);
       const top = () => P(i + f(a, bq), j), right = () => P(i + 1, j + f(bq, c)), bot = () => P(i + f(d, c), j + 1), left = () => P(i, j + f(a, d));
-      const seg = (u, v) => { cls.push([u(), v()]); count++; };
+      const seg = (u, v) => cls.push([u(), v()]);
       switch (k) {
         case 1: case 14: seg(left, bot); break;
         case 2: case 13: seg(bot, right); break;
@@ -288,46 +410,58 @@ function drawFine(step) {
       }
     }
   }
+  if (tok !== isoTok) return;
   isoLayer.clearLayers();
   [['thin', '#ffffff99', 0.7], ['mid', '#ffffffcc', 1.1], ['thick', '#ffffff', 1.8]].forEach(([k, color, weight]) => {
     if (classes[k].length) L.polyline(classes[k], {renderer: canvasR, color, weight, interactive: false}).addTo(isoLayer);
   });
-  hint.textContent = 'Isobate ogni ' + step + ' m ricavate dalla griglia da 50 m: tra una linea da 10 m e l\'altra sono interpolate, non misurate.';
+  hint.textContent = step >= 10 ? 'Isobate ogni ' + step + ' m dalla griglia MaGIC (celle da 64 m dove c\'è il dato fine).' : 'Isobate ogni ' + step + ' m: tra le linee da 10 m sono interpolate, non misurate.';
 }
-function drawIso() {
-  isoLayer.clearLayers();
+async function drawIso() {
   const sel = $('iso').value;
   $('isohint').textContent = '';
-  let n = +sel;
-  if (sel[0] === 'f') {
-    if (map.getZoom() >= 14) { drawFine(+sel.slice(1)); return; }
-    $('isohint').textContent = 'Isobate fini da zoom 14 in su. Qui vedi quelle da 10 m.'; n = 10;
+  if (sel === '0') { isoTok++; isoLayer.clearLayers(); return; }
+  if (sel === 'v10') {
+    isoTok++; isoLayer.clearLayers();
+    try {
+      if (!isoData) isoData = await fetch('isobate.json').then(r => r.json());
+      L.geoJSON(isoData, {style: f => ({color: f.properties.d % 50 === 0 ? '#ffffff' : '#ffffffaa', weight: f.properties.d % 50 === 0 ? 1.6 : 0.8, interactive: false})}).addTo(isoLayer);
+      $('isohint').textContent = 'Isobate originali da 10 m, solo golfo di Castellammare.';
+    } catch (e) { $('isohint').textContent = 'File isobate non caricato.'; }
+    return;
   }
-  if (!isoData || !n) return;
-  L.geoJSON(isoData, {
-    filter: f => f.properties.d % n === 0,
-    style: f => ({color: f.properties.d % 50 === 0 ? '#ffffff' : '#ffffffaa', weight: f.properties.d % 50 === 0 ? 1.6 : 0.8, interactive: false})
-  }).addTo(isoLayer);
+  if (map.getZoom() < 11) { isoTok++; isoLayer.clearLayers(); $('isohint').textContent = 'Avvicina la mappa (zoom 11 o più) per vedere le isobate.'; return; }
+  drawContours(+sel.slice(1));
 }
-let timer;
+$('det').onchange = async () => {
+  if ($('det').value === '0') { if (detail) map.removeLayer(detail); return; }
+  try {
+    if (!detail) {
+      const m = await fetch('dettaglio.json').then(r => r.json());
+      detail = L.imageOverlay('dettaglio.webp', m.bounds, {opacity: 0.95, interactive: false});
+    }
+    detail.addTo(map).bringToFront();
+  } catch (e) { alert('Carta dettagliata non caricata: ' + e.message); $('det').value = '0'; }
+};
+let timer, timer2;
 const later = fn => { clearTimeout(timer); timer = setTimeout(fn, 150); };
-['pal', 'dmin', 'dmax', 'shade', 'ex', 'az', 'op'].forEach(id => $(id).addEventListener('input', () => later(renderBathy)));
+['pal', 'scl', 'dmin', 'dmax', 'shade', 'ex', 'az'].forEach(id => $(id).addEventListener('input', () => { updateLegend(); later(() => { styleVer++; refreshOverlay(); }); }));
+$('op').addEventListener('input', () => overlays.forEach(l => l.setOpacity(+$('op').value)));
 $('iso').addEventListener('input', drawIso);
-map.on('moveend', () => { if ($('iso').value[0] === 'f') later(drawIso); });
+map.on('moveend', () => { clearTimeout(timer2); timer2 = setTimeout(() => { refreshOverlay(); if ($('iso').value[0] === 'f') drawIso(); }, 200); });
 $('mapset').onclick = () => $('panel').hidden = !$('panel').hidden;
 $('panelclose').onclick = () => $('panel').hidden = true;
 (async () => {
   try {
-    const [meta, bin, iso] = await Promise.all([
-      fetch('golfo.json').then(r => r.json()), fetch('golfo.bin').then(r => r.arrayBuffer()), fetch('isobate.json').then(r => r.json())]);
-    G = meta; grid = new Int16Array(bin); isoData = iso;
-    renderBathy(); drawIso(); draw();
+    IDX = await fetch('index.json').then(r => r.json());
+    updateLegend(); refreshOverlay(); drawIso(); draw();
   } catch (e) { $('info').textContent = 'Batimetria non caricata: ' + e.message; }
 })();
-map.on('click', e => {
+map.on('click', async e => {
   $('results').hidden = true;
-  const d = depthAt(e.latlng.lat, e.latlng.lng);
-  L.popup().setLatLng(e.latlng).setContent(d == null ? 'Nessun dato MaGIC qui' : 'Profondità carta: circa ' + Math.round(d) + ' m').openOn(map);
+  const pop = L.popup().setLatLng(e.latlng).setContent('Leggo la profondità…').openOn(map);
+  const d = await depthAsync(e.latlng.lat, e.latlng.lng);
+  pop.setContent(d == null ? 'Nessun dato MaGIC qui' : 'Profondità carta: circa ' + Math.round(d) + ' m');
 });
 
 // ---------- dati personali ----------
@@ -348,20 +482,24 @@ const fmtDist = km => km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' 
 async function draw() {
   if (!db) return;
   spotsLayer.clearLayers(); tracksLayer.clearLayers(); spotMarkers.clear();
-  for (const s of await all('spots')) {
+  const everySpot = await all('spots'), nVis = everySpot.filter(x => !x.hidden).length;
+  $('spotsToggle').textContent = nVis ? 'Spot ✓' : 'Spot ✗';
+  for (const s of everySpot) {
+    if (s.hidden) continue;
     const box = document.createElement('div'); box.className = 'pop';
     const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; box.append(e); return e; };
     add('b', s.name || 'Spot');
     add('div', s.lat.toFixed(5) + ', ' + s.lon.toFixed(5));
-    const d = depthAt(s.lat, s.lon);
-    if (d != null) add('div', 'Profondità carta: circa ' + Math.round(d) + ' m');
+    const dl = add('div', ''); dl.className = 'small';
     if (s.note) add('div', s.note);
     if (s.photo && s.photo.startsWith('data:image/')) add('img', '').src = s.photo;
     add('button', 'Meteo qui').onclick = () => { meteoTarget = 'spot:' + s.id; showTab('vMeteo'); };
+    add('button', 'Rinomina').onclick = () => renameSpot(s);
     add('button', 'Elimina').onclick = async () => {
       if (confirm('Eliminare questo spot?')) { await req(store('spots', 'readwrite').delete(s.id)); draw(); }
     };
     const m = L.circleMarker([s.lat, s.lon], {radius: 8, color: '#fff', fillColor: '#d62828', fillOpacity: 1, bubblingMouseEvents: false}).bindPopup(box).addTo(spotsLayer);
+    m.on('popupopen', async () => { const d = await depthAsync(s.lat, s.lon); dl.textContent = d == null ? '' : 'Profondità carta: circa ' + Math.round(d) + ' m'; });
     spotMarkers.set(s.id, m);
   }
   for (const t of await all('tracks')) {
@@ -382,7 +520,7 @@ navigator.geolocation?.watchPosition(async pos => {
   else boat.setLatLng(ll);
   if (follow) map.setView(ll);
   const kn = c.speed == null ? '–' : (c.speed * 1.94384).toFixed(1);
-  const d = depthAt(here.lat, here.lon);
+  const d = depthAt(here.lat, here.lon); depthAsync(here.lat, here.lon);
   $('info').textContent = kn + ' nodi · ±' + Math.round(c.accuracy) + ' m' + (d == null ? '' : ' · carta ' + Math.round(d) + ' m');
   if (current && c.accuracy <= 50) { current.points.push(here); line?.addLatLng(ll); await put('tracks', current); }
 }, e => $('info').textContent = 'GPS non disponibile: ' + e.message, {enableHighAccuracy: true});
@@ -432,16 +570,41 @@ async function spotRows(filter, sort) {
   else list.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it'));
   return list;
 }
+async function setHidden(list, value) {
+  for (const s of list) { const {_d, ...rec} = s; rec.hidden = value; await put('spots', rec); }
+  await draw(); renderSpotsPage();
+}
+async function renameSpot(s) {
+  const n = prompt('Nuovo nome dello spot:', s.name || '');
+  if (n === null || !n.trim()) return;
+  const {_d, ...rec} = s; rec.name = n.trim().slice(0, 80); await put('spots', rec);
+  await draw(); if (typeof renderSpotsPage === 'function') renderSpotsPage();
+}
 function rowFor(s) {
+  const wrap = document.createElement('div'); wrap.className = 'srow';
   const b = document.createElement('button'); b.className = 'row';
   const t = document.createElement('b'); t.textContent = s.name || 'Spot senza nome';
   const d = depthAt(s.lat, s.lon);
   const sm = document.createElement('small');
   sm.textContent = fmtDist(s._d) + (d == null ? '' : ' · carta ' + Math.round(d) + ' m') + (s.note ? ' · ' + s.note : '');
-  b.append(t, sm); b.onclick = () => goSpot(s); return b;
+  b.append(t, sm); b.onclick = () => goSpot(s);
+  const eye = document.createElement('button');
+  eye.className = 'eye' + (s.hidden ? ' off' : ''); eye.textContent = s.hidden ? 'Nascosto' : 'Visibile';
+  eye.setAttribute('aria-label', s.hidden ? 'Mostra lo spot sulla mappa' : 'Nascondi lo spot dalla mappa');
+  const ren = document.createElement('button'); ren.className = 'ren'; ren.textContent = 'Rinomina';
+  ren.onclick = e => { e.stopPropagation(); renameSpot(s); };
+  eye.onclick = async e => {
+    e.stopPropagation();
+    const {_d, ...rec} = s; rec.hidden = !s.hidden; await put('spots', rec); s.hidden = rec.hidden;
+    eye.className = 'eye' + (s.hidden ? ' off' : ''); eye.textContent = s.hidden ? 'Nascosto' : 'Visibile';
+    draw();
+  };
+  wrap.append(b, ren, eye); return wrap;
 }
-function goSpot(s) {
-  $('results').hidden = true; showTab('vMap'); follow = false;
+async function goSpot(s) {
+  $('results').hidden = true;
+  if (s.hidden) { const {_d, ...rec} = s; rec.hidden = false; await put('spots', rec); s.hidden = false; await draw(); }
+  showTab('vMap'); follow = false;
   map.setView([s.lat, s.lon], 15);
   setTimeout(() => spotMarkers.get(s.id)?.openPopup(), 300);
 }
@@ -450,6 +613,9 @@ async function renderSpotsPage() {
   const box = $('spotlist'), list = await spotRows($('sq').value, $('ssort').value);
   box.replaceChildren(...(list.length ? list.map(rowFor) : [Object.assign(document.createElement('p'), {className: 'small', textContent: 'Nessuno spot. Importa un GPX dalla scheda Dati o salva il primo dalla mappa.'})]));
 }
+$('showAll').onclick = async () => setHidden(await all('spots'), false);
+$('hideAll').onclick = async () => setHidden(await all('spots'), true);
+$('spotsToggle').onclick = async () => { const l = await all('spots'); await setHidden(l, l.some(x => !x.hidden)); };
 $('sq').oninput = renderSpotsPage; $('ssort').onchange = renderSpotsPage;
 
 async function openResults(withPlaces) {
@@ -680,66 +846,75 @@ function renderMeteo(box, p, data) {
   <p class="small">Meteo e mare: Open-Meteo.com, uso non commerciale. I dati marini hanno risoluzione di alcuni chilometri e sono meno precisi sotto costa. Nel Mediterraneo la marea è di pochi centimetri, quindi il livello e la corrente dipendono molto anche da vento e pressione. Non usare per la navigazione.</p>`;
 }
 
-// ---------- vista 3D ----------
+// ---------- vista 3D (da una baia a tutta Italia) ----------
 let T = null;
 const loadScript = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('script non caricato')); document.head.append(s); });
 async function open3d() {
-  if (!G) { alert('La batimetria non è ancora caricata.'); return; }
+  if (!IDX) { alert('La batimetria non è ancora caricata.'); return; }
   const b = map.getBounds();
-  const [x0, y1] = mercOf(b.getSouth(), b.getWest()), [x1, y0] = mercOf(b.getNorth(), b.getEast());
-  const c0 = Math.max(0, Math.floor((x0 - G.mx0) / G.cell)), c1 = Math.min(G.w - 1, Math.ceil((x1 - G.mx0) / G.cell));
-  const r0 = Math.max(0, Math.floor((G.my1 - y0) / G.cell)), r1 = Math.min(G.h - 1, Math.ceil((G.my1 - y1) / G.cell));
-  if (c1 - c0 < 10 || r1 - r0 < 10) { alert('Allontana la mappa e inquadra una zona coperta dai dati MaGIC.'); return; }
-  $('v3d').hidden = false; $('v3dmsg').hidden = false;
+  const [x0, yN] = mercOf(b.getNorth(), b.getWest()), [x1, yS] = mercOf(b.getSouth(), b.getEast());
+  let level = 'f', cell = F;
+  if (Math.max(x1 - x0, yN - yS) / F > 1800) { level = 'c'; cell = C; }
+  const gx0 = Math.max(0, Math.floor((x0 - IDX.X0) / cell)), gy0 = Math.max(0, Math.floor((IDX.Y0 - yN) / cell));
+  const gx1 = Math.floor((x1 - IDX.X0) / cell), gy1 = Math.floor((IDX.Y0 - yS) / cell);
+  const w = gx1 - gx0 + 1, h = gy1 - gy0 + 1;
+  if (w < 8 || h < 8) { alert('Allontana un po\' la mappa.'); return; }
+  const stride = Math.ceil(Math.max(w, h) / 320), mw = Math.floor((w - 1) / stride) + 1, mh = Math.floor((h - 1) / stride) + 1;
+  $('v3d').hidden = false; $('v3dmsg').hidden = false; $('v3dmsg').textContent = 'Carico i dati…';
+  close3d(true);
   try {
     if (!window.THREE) await loadScript('https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js');
     if (!THREE.OrbitControls) await loadScript('https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js');
   } catch (e) { $('v3dmsg').textContent = 'Vista 3D non disponibile: servono rete e WebGL.'; return; }
-  close3d(true);
-  const o = opts(), stride = Math.ceil(Math.max(c1 - c0, r1 - r0) / 320);
-  const cols = Math.floor((c1 - c0) / stride) + 1, rows = Math.floor((r1 - r0) / stride) + 1;
-  const cx = (cols - 1) * stride * G.cell / 2, cy = (rows - 1) * stride * G.cell / 2;
-  const pos = new Float32Array(cols * rows * 3), col = new Float32Array(cols * rows * 3), dep = new Float32Array(cols * rows).fill(NaN);
+  let dep;
+  try { dep = await getWindow(level, gx0, gy0, mw, mh, stride); } catch (e) { $('v3dmsg').textContent = 'Dati non caricati: ' + e.message; return; }
+  let lo = Infinity, hi = -Infinity;
+  for (const v of dep) if (!isNaN(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  if (lo === Infinity) { $('v3dmsg').textContent = 'Nessun dato MaGIC in quest\'area. Sposta la mappa sul mare.'; return; }
+  $('v3dmsg').textContent = 'Trascina per ruotare, pizzica per ingrandire. ' + (level === 'c' ? 'Vista d\'insieme: avvicina la mappa per più dettaglio.' : 'Mostra la zona visibile sulla mappa.');
+  const o = {...opts(), dmin: lo, dmax: Math.max(hi, lo + 10)};
+  const cols = mw, rows = mh, pos = new Float32Array(cols * rows * 3), col = new Float32Array(cols * rows * 3);
+  const step = stride * cell, cx = (cols - 1) * step / 2, cy = (rows - 1) * step / 2;
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-    const k = j * cols + i, v = grid[(r0 + j * stride) * G.w + (c0 + i * stride)];
-    pos[k * 3] = i * stride * G.cell - cx; pos[k * 3 + 2] = j * stride * G.cell - cy;
-    if (v !== NODATA) { dep[k] = -v / G.scale; const cc = colorAt(dep[k], o); col[k * 3] = cc[0] / 255; col[k * 3 + 1] = cc[1] / 255; col[k * 3 + 2] = cc[2] / 255; }
+    const k = j * cols + i;
+    pos[k * 3] = i * step - cx; pos[k * 3 + 2] = j * step - cy;
+    if (!isNaN(dep[k])) { const cc = colorAt(dep[k], o); col[k * 3] = cc[0] / 255; col[k * 3 + 1] = cc[1] / 255; col[k * 3 + 2] = cc[2] / 255; }
   }
   const idx = [];
   for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
-    const a = j * cols + i, bq = a + 1, c = a + cols, d = c + 1;
-    if ([a, bq, c, d].some(q => isNaN(dep[q]))) continue;
-    idx.push(a, c, bq, bq, c, d);
+    const a = j * cols + i, bq = a + 1, c = a + cols, d = c + 1, ok = q => !isNaN(dep[q]);
+    if (ok(a) && ok(c) && ok(bq)) idx.push(a, c, bq);
+    if (ok(bq) && ok(c) && ok(d)) idx.push(bq, c, d);
   }
   const geom = new THREE.BufferGeometry();
   geom.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geom.setAttribute('color', new THREE.BufferAttribute(col, 3)); geom.setIndex(idx);
-  const ex = () => +$('ex3').value / Math.cos(38.1 * Math.PI / 180);
-  const setY = () => { for (let k = 0; k < dep.length; k++) pos[k * 3 + 1] = isNaN(dep[k]) ? 0 : -dep[k] * ex(); geom.attributes.position.needsUpdate = true; geom.computeVertexNormals(); };
+  const span = Math.max(cols, rows) * step;
+  const ky = () => span / (hi * (level === 'c' ? 40 : 16)) * (+$('ex3').value / 4);
+  const setY = () => { for (let k = 0; k < dep.length; k++) pos[k * 3 + 1] = isNaN(dep[k]) ? 0 : -dep[k] * ky(); geom.attributes.position.needsUpdate = true; geom.computeVertexNormals(); };
   const host = $('v3dcanvas'), renderer = new THREE.WebGLRenderer({antialias: true});
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(host.clientWidth, host.clientHeight); host.prepend(renderer.domElement);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x06283d);
-  const span = Math.max(cols, rows) * stride * G.cell;
-  const cam = new THREE.PerspectiveCamera(50, host.clientWidth / host.clientHeight, span / 500, span * 6);
-  cam.position.set(0, span * 0.35, span * 0.8);
+  const cam = new THREE.PerspectiveCamera(50, host.clientWidth / host.clientHeight, span / 1000, span * 8);
+  cam.position.set(0, span * 0.45, span * 0.85);
   const ctl = new THREE.OrbitControls(cam, renderer.domElement); ctl.target.set(0, -span * 0.03, 0);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x223344, 0.7));
   const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(-1, 1.2, -1); scene.add(sun);
   scene.add(new THREE.Mesh(geom, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide})));
   setY();
-  const marks = [], gx = (c0 * G.cell + cx), gy = (r0 * G.cell + cy);
-  const mark = (lat, lon, color) => {
-    const [mx, my] = mercOf(lat, lon), d = depthAt(lat, lon); if (d == null) return;
+  const marks = [], ox = IDX.X0 + gx0 * cell + cx, oy = IDX.Y0 - gy0 * cell + cy;
+  const mark = async (lat, lon, color) => {
+    const [mx, my] = mercOf(lat, lon), d = await depthAsync(lat, lon); if (d == null || !T) return;
     const m = new THREE.Mesh(new THREE.SphereGeometry(span * 0.006, 12, 8), new THREE.MeshBasicMaterial({color}));
-    m.userData.d = d; m.position.set(mx - G.mx0 - gx, -d * ex(), G.my1 - my - gy); scene.add(m); marks.push(m);
+    m.userData.d = d; m.position.set(mx - ox, -d * ky(), oy - my); scene.add(m); marks.push(m);
   };
-  all('spots').then(ss => ss.forEach(s => mark(s.lat, s.lon, 0xd62828)));
-  if (here) mark(here.lat, here.lon, 0x00aaff);
   const resize = () => { renderer.setSize(host.clientWidth, host.clientHeight); cam.aspect = host.clientWidth / host.clientHeight; cam.updateProjectionMatrix(); };
   addEventListener('resize', resize);
   let alive = true;
   (function loop() { if (!alive) return; ctl.update(); renderer.render(scene, cam); requestAnimationFrame(loop); })();
-  $('ex3').oninput = () => { setY(); marks.forEach(m => m.position.y = -m.userData.d * ex()); };
+  $('ex3').oninput = () => { setY(); marks.forEach(m => m.position.y = -m.userData.d * ky()); };
   T = {renderer, geom, resize, stop: () => { alive = false; }};
+  all('spots').then(ss => ss.forEach(s => { if (!s.hidden) mark(s.lat, s.lon, 0xd62828); }));
+  if (here) mark(here.lat, here.lon, 0x00aaff);
 }
 function close3d(keepOpen) {
   if (T) { T.stop(); removeEventListener('resize', T.resize); T.geom.dispose(); T.renderer.dispose(); T.renderer.domElement.remove(); T = null; }
