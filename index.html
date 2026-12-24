@@ -37,7 +37,7 @@ main{flex:1;min-height:0;position:relative}
 #legend{height:12px;border-radius:6px;margin:6px 0 2px}
 .legrow{display:flex;justify-content:space-between;font-size:12px}
 .small{font-size:12px;color:var(--muted)}
-#tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 #tabs button{background:transparent;border-radius:0;padding:12px 4px;color:var(--muted);font-size:14px}
 #tabs button.on{background:transparent;color:var(--accent);box-shadow:inset 0 2px 0 var(--accent)}
 .page{padding:12px 12px 24px;max-width:720px;margin:0 auto}
@@ -63,6 +63,13 @@ svg.chart{width:100%;height:auto;display:block;background:var(--panel);border-ra
 .srow .row{flex:1;min-width:0}
 .eye{flex:0 0 auto;width:74px;font-size:12px;padding:6px}
 .ren{flex:0 0 auto;width:74px;font-size:12px;padding:6px}
+.fm svg{width:22px;height:22px;filter:drop-shadow(0 1px 2px #000a)}
+#fhint{position:absolute;left:12px;top:112px;z-index:900;background:#0a2f4acc;color:#fff;border-radius:10px;padding:6px 10px;font-size:12px;max-width:62%}
+#flegend{font-size:12px;line-height:1.5}#flegend svg{width:16px;height:16px;vertical-align:middle;margin-right:4px}
+#v3opt{position:absolute;left:10px;right:10px;bottom:112px;background:#0a2f4af0;border-radius:12px;padding:10px;display:grid;gap:8px;font-size:13px}
+#v3opt label{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.catch{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:14px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.fgrid .full{grid-column:1/-1}
 .eye.off{opacity:.55;text-decoration:line-through}
 #spotlist .row{background:var(--panel);margin-bottom:6px;border-radius:12px;border:0}
 .pop img{max-width:200px;display:block;margin:6px 0}
@@ -104,6 +111,7 @@ dialog input,dialog textarea{width:100%;margin:4px 0}
 </div>
 <div id="results" hidden></div>
 </div>
+<div id="fhint" hidden></div>
 <div id="info">In attesa del GPS…</div>
 <div id="fabs">
 <button id="center">Segui</button>
@@ -122,6 +130,9 @@ dialog input,dialog textarea{width:100%;margin:4px 0}
 <label>Rilievo <input id="ex" type="range" min="1" max="12" step="1" value="5"></label>
 <label>Luce da <select id="az"><option value="315">Nord-Ovest</option><option value="45">Nord-Est</option><option value="135">Sud-Est</option><option value="225">Sud-Ovest</option></select></label>
 <label>Opacità <input id="op" type="range" min="0.2" max="1" step="0.05" value="0.85"></label>
+<label>Sottocosta <select id="sc"><option value="off">Colore pieno</option><option value="soft" selected>Sfumato (trasparente sotto i 5 m)</option><option value="strong">Molto trasparente (fino a 15 m)</option></select></label>
+<label>Rilievi automatici <select id="feat"><option value="all" selected>Tutti</option><option value="secca">Solo secche</option><option value="buca">Solo buche</option><option value="ciglio">Solo cigli e scarpate</option><option value="none">Nessuno</option></select></label>
+<details><summary class="small">Legenda dei simboli</summary><div id="flegend"></div></details>
 <label>Isobate <select id="iso"><option value="0">Nessuna</option><option value="f50">Ogni 50 m</option><option value="f20">Ogni 20 m</option><option value="f10" selected>Ogni 10 m</option><option value="f5">Fini, ogni 5 m</option><option value="f2">Fini, ogni 2 m</option><option value="f1">Fini, ogni 1 m</option><option value="v10">10 m originali (solo golfo di Castellammare)</option></select></label>
 <div id="isohint" class="small"></div>
 <label>Rilievo 15 m (solo golfo di Castellammare) <select id="det"><option value="0">Spento</option><option value="1">Acceso (ombre trasparenti sopra i colori)</option></select></label>
@@ -144,6 +155,28 @@ dialog input,dialog textarea{width:100%;margin:4px 0}
 <div id="mbody" class="small">Apri questa scheda con la rete attiva per caricare le previsioni.</div>
 </div></section>
 
+<section id="vFish" class="view"><div class="page">
+<h2>Pesca</h2>
+<div class="card"><h3>Finestre indicative</h3><div id="fwin" class="small">…</div></div>
+<div class="card" style="margin-top:8px"><h3>Quanta lenza calare</h3>
+<div class="fgrid"><label>Profondità (m) <input id="cdep" type="number" value="80" min="1"></label><label>Inclinazione dalla verticale (°) <input id="cang" type="number" value="20" min="0" max="75"></label></div>
+<div id="cout" class="big" style="margin-top:6px"></div><div class="small">Lenza = profondità / cos(angolo). Più corrente o deriva, più angolo.</div></div>
+<h3 style="margin:14px 0 6px">Registro catture</h3>
+<div class="fgrid">
+<label>Specie <input id="csp" list="cspl" placeholder="es. cernia"></label>
+<datalist id="cspl"><option>Cernia<option>Dentice<option>Pagro<option>Ricciola<option>Ombrina<option>Scorfano<option>Sarago<option>Spigola<option>Orata<option>Tonno<option>Lampuga<option>Aguglia<option>Calamaro<option>Seppia<option>Polpo<option>Occhiata<option>Sugarello</datalist>
+<label>Peso (kg) <input id="ckg" type="number" step="0.1" min="0"></label>
+<label>Lunghezza (cm) <input id="ccm" type="number" min="0"></label>
+<label>Profondità (m) <input id="cdp" type="number" min="0"></label>
+<label class="full">Spot <select id="csp2"></select></label>
+<label class="full">Esca e tecnica <input id="cbt" placeholder="es. calamaro vivo, bolentino"></label>
+<label class="full">Note <input id="cnt"></label>
+<button id="csave" class="full">Salva cattura</button></div>
+<div class="bar" style="margin-top:10px"><select id="cflt"></select><button id="cexp" style="flex:0 0 auto">Esporta CSV</button></div>
+<div id="csum" class="small" style="margin:6px 0"></div><div id="clist"></div>
+<p class="small">Le catture restano solo su questo telefono, come gli spot. Orari di alba e tramonto calcolati sulla posizione; la luna è indicativa, non c'è una prova scientifica che garantisca più abboccate.</p>
+</div></section>
+
 <section id="vData" class="view"><div class="page">
 <h2>Dati</h2>
 <div class="card"><div id="stats" class="small"></div></div>
@@ -157,6 +190,7 @@ dialog input,dialog textarea{width:100%;margin:4px 0}
 <button data-tab="vMap" class="on">Mappa</button>
 <button data-tab="vSpots">Spot</button>
 <button data-tab="vMeteo">Meteo</button>
+<button data-tab="vFish">Pesca</button>
 <button data-tab="vData">Dati</button>
 </nav>
 <input id="file" type="file" hidden>
@@ -172,7 +206,12 @@ dialog input,dialog textarea{width:100%;margin:4px 0}
 </dialog>
 <div id="v3d" hidden>
 <div id="v3dcanvas"><div id="v3dmsg"></div><div id="v3dread" hidden></div><div id="v3dcomp"><div id="v3dn">N</div></div><div id="v3dpad"><button id="p3u">▲</button><div><button id="p3l">◀</button><button id="p3d">▼</button><button id="p3r">▶</button></div></div></div>
-<div id="v3dbar"><button id="z3o">−</button><button id="z3i">+</button><button id="v3sync">Come 2D</button><span>Rilievo</span><input id="ex3" type="range" min="1" max="12" step="1" value="4"><button id="v3dto">Vai in 2D</button><button id="v3dclose">Chiudi</button></div>
+<div id="v3opt" hidden>
+<label>Isobate <select id="i3"><option value="0">Spente</option><option value="5">Ogni 5 m</option><option value="10">Ogni 10 m</option><option value="20" selected>Ogni 20 m</option><option value="50">Ogni 50 m</option><option value="100">Ogni 100 m</option></select></label>
+<label>Griglie di profondità <select id="g3"><option value="0" selected>Spente</option><option value="20">Ogni 20 m</option><option value="50">Ogni 50 m</option><option value="100">Ogni 100 m</option><option value="200">Ogni 200 m</option></select></label>
+<label>Contrasto colori <input id="c3" type="range" min="0.2" max="1.6" step="0.05" value="1"></label>
+</div>
+<div id="v3dbar"><button id="z3o">−</button><button id="z3i">+</button><button id="v3sync">Come 2D</button><button id="v3o">Opzioni</button><span>Rilievo</span><input id="ex3" type="range" min="1" max="12" step="1" value="4"><button id="v3dto">Vai in 2D</button><button id="v3dclose">Chiudi</button></div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -192,6 +231,7 @@ function showTab(id) {
   if (id === 'vMap') setTimeout(() => map.invalidateSize(), 50);
   if (id === 'vSpots') renderSpotsPage();
   if (id === 'vMeteo') meteoInit();
+  if (id === 'vFish') renderFish();
   if (id === 'vData') renderStats();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
@@ -219,7 +259,7 @@ function ramp(pal, t) {
   return s[s.length - 1][1];
 }
 const opts = () => ({pal: $('pal').value, dmin: +$('dmin').value, dmax: Math.max(+$('dmax').value, +$('dmin').value + 10),
-  scl: $('scl').value, shade: +$('shade').value, ex: +$('ex').value, az: +$('az').value * Math.PI / 180, op: +$('op').value});
+  scl: $('scl').value, sc: $('sc').value, shade: +$('shade').value, ex: +$('ex').value, az: +$('az').value * Math.PI / 180, op: +$('op').value});
 const colorAt = (d, o) => { let t = (d - o.dmin) / (o.dmax - o.dmin); if (o.scl === 'prog') t = Math.sqrt(Math.min(1, Math.max(0, t))); return ramp(o.pal, t); };
 
 async function fetchBlob(pack, off, len) {
@@ -340,8 +380,10 @@ function shadeTile(level, a, tx, ty, o) {
     const inv = 1 / Math.sqrt(dzdx * dzdx + dzdy * dzdy + 1);
     const rel = Math.max(0, (-dzdx * lx - dzdy * ly + lz) * inv) / lz;
     const m = Math.min(1.5, Math.max(0.2, 1 + o.shade * (rel - 1)));
+    const dd = -e, a0 = o.sc === 'strong' ? 6 : o.sc === 'soft' ? 2 : -1, a1 = o.sc === 'strong' ? 24 : 12;
+    let al = 1; if (o.sc !== 'off') { const t = Math.min(1, Math.max(0, (dd - a0) / (a1 - a0))); al = 0.06 + 0.94 * t * t * (3 - 2 * t); }
     const c = colorAt(-e, o);
-    px[p] = Math.min(255, c[0] * m); px[p + 1] = Math.min(255, c[1] * m); px[p + 2] = Math.min(255, c[2] * m); px[p + 3] = 255;
+    px[p] = Math.min(255, c[0] * m); px[p + 1] = Math.min(255, c[1] * m); px[p + 2] = Math.min(255, c[2] * m); px[p + 3] = Math.round(al * 255);
   }
   ctx.putImageData(img, 0, 0);
   return cv.toDataURL('image/png');
@@ -461,7 +503,7 @@ $('det').onchange = async () => {
 };
 let timer, timer2;
 const later = fn => { clearTimeout(timer); timer = setTimeout(fn, 150); };
-['pal', 'scl', 'dmin', 'dmax', 'shade', 'ex', 'az'].forEach(id => $(id).addEventListener('input', () => { updateLegend(); later(() => { styleVer++; refreshOverlay(); }); }));
+['pal', 'scl', 'sc', 'dmin', 'dmax', 'shade', 'ex', 'az'].forEach(id => $(id).addEventListener('input', () => { updateLegend(); later(() => { styleVer++; refreshOverlay(); }); }));
 $('op').addEventListener('input', () => overlays.forEach(l => l.setOpacity(+$('op').value)));
 $('iso').addEventListener('input', drawIso);
 map.on('moveend', () => { clearTimeout(timer2); timer2 = setTimeout(() => { refreshOverlay(); if ($('iso').value[0] === 'f') drawIso(); }, 200); });
@@ -470,7 +512,7 @@ $('panelclose').onclick = () => $('panel').hidden = true;
 (async () => {
   try {
     IDX = await fetch('index.json').then(r => r.json());
-    updateLegend(); refreshOverlay(); drawIso(); draw();
+    updateLegend(); refreshOverlay(); drawIso(); draw(); detectFeatures();
   } catch (e) { $('info').textContent = 'Batimetria non caricata: ' + e.message; }
 })();
 map.on('click', async e => {
@@ -582,8 +624,8 @@ async function draw() {
     if (current && t.id === current.id) line = l;
   }
 }
-const open = indexedDB.open('miei-spot', 1);
-open.onupgradeneeded = () => ['spots', 'tracks'].forEach(n => open.result.createObjectStore(n, {keyPath: 'id'}));
+const open = indexedDB.open('miei-spot', 2);
+open.onupgradeneeded = () => ['spots', 'tracks', 'catches'].forEach(n => { if (!open.result.objectStoreNames.contains(n)) open.result.createObjectStore(n, {keyPath: 'id'}); });
 open.onsuccess = () => { db = open.result; draw(); navigator.storage?.persist?.(); };
 open.onerror = () => alert('Memoria non disponibile. Non usare la navigazione privata.');
 
@@ -736,8 +778,8 @@ $('file').onchange = async () => {
   const f = $('file').files[0]; if (!f) return;
   try {
     const text = await f.text();
-    let spots = [], tracks = [];
-    if (text.trim().startsWith('{')) ({spots = [], tracks = []} = JSON.parse(text));
+    let spots = [], tracks = [], catches = [];
+    if (text.trim().startsWith('{')) ({spots = [], tracks = [], catches = []} = JSON.parse(text));
     else {
       const xml = new DOMParser().parseFromString(text, 'application/xml');
       if (xml.querySelector('parsererror') || xml.documentElement.localName !== 'gpx') throw new Error('non è un GPX valido');
@@ -758,6 +800,7 @@ $('file').onchange = async () => {
       t.points = (t.points || []).filter(valid);
       if (t.points.length && !old.has(sig(t))) await put('tracks', {...t, id: t.id || uid()});
     }
+    for (const c of catches) if (c && c.id) await put('catches', c);
     await draw(); renderStats();
     const pts = spots.filter(valid).map(s => [s.lat, s.lon]);
     if (pts.length) { follow = false; showTab('vMap'); map.fitBounds(pts, {maxZoom: 14}); }
@@ -776,7 +819,7 @@ $('exp').onclick = async () => {
   const t = (await all('tracks')).map(t => `<trk><name>${esc(t.name)}</name><trkseg>${t.points.map(p => `<trkpt lat="${p.lat}" lon="${p.lon}">${p.time ? '<time>' + esc(p.time) + '</time>' : ''}</trkpt>`).join('')}</trkseg></trk>`).join('\n');
   save('miei-spot.gpx', `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="I miei spot" xmlns="http://www.topografix.com/GPX/1/1">\n${w}\n${t}\n</gpx>`, 'application/gpx+xml');
 };
-$('bak').onclick = async () => save('backup-spot.json', JSON.stringify({spots: await all('spots'), tracks: await all('tracks')}), 'application/json');
+$('bak').onclick = async () => save('backup-spot.json', JSON.stringify({spots: await all('spots'), tracks: await all('tracks'), catches: await all('catches')}), 'application/json');
 async function renderStats() {
   if (!db) return;
   const s = await all('spots'), t = await all('tracks');
@@ -922,6 +965,157 @@ function renderMeteo(box, p, data) {
   <p class="small">Meteo e mare: Open-Meteo.com, uso non commerciale. I dati marini hanno risoluzione di alcuni chilometri e sono meno precisi sotto costa. Nel Mediterraneo la marea è di pochi centimetri, quindi il livello e la corrente dipendono molto anche da vento e pressione. Non usare per la navigazione.</p>`;
 }
 
+
+// ---------- secche, buche, cigli (dall'analisi del rilievo) ----------
+const FEAT = {
+  secca: ['Secca', '#ff9f1c', 'Rilievo del fondo più alto di quello che ha intorno.', '<path d="M12 4l8 15H4z"/>', 'rock'],
+  buca: ['Buca', '#b388ff', 'Avvallamento più profondo dell\'intorno.', '<path d="M12 20L4 5h16z"/>', 'dot'],
+  ciglio: ['Ciglio o scarpata', '#18c0d8', 'Tratto dove il fondo scende ripido.', '<path d="M12 3l8 9-8 9-8-9z"/>', 'flag']
+};
+$('flegend').innerHTML = Object.entries(FEAT).map(([k, v]) => `<div><svg viewBox="0 0 24 24" fill="${v[1]}" stroke="#fff" stroke-width="1.5">${v[3]}</svg><b>${v[0]}</b>: ${v[2]}</div>`).join('') +
+  Object.keys(ICONS).map(k => `<div><span style="display:inline-block;vertical-align:middle;margin-right:4px;transform:scale(.55);transform-origin:left center;width:18px">${symHtml(k)}</span>${ICONS[k][0]} (tuo spot)</div>`).join('') +
+  '<div class="small" style="margin-top:6px">I rilievi sono calcolati dalla carta (maglia 64 m) e sono indicativi: dove la carta è ricostruita dalle isobate possono comparire falsi segnali. Grotte e tipo di fondo (roccia, sabbia, fango) non si leggono da una carta batimetrica: servono il sonar o la tua esperienza. Puoi segnarli a mano nelle note dello spot.</div>';
+const featLayer = L.layerGroup().addTo(map);
+let featTok = 0, featTimer = null;
+const fhint = t => { const e = $('fhint'); e.textContent = t; e.hidden = !t; };
+function boxMean(sum, cnt, W, H, R) { // medie su finestre quadrate con immagini integrali
+  const S = new Float64Array((W + 1) * (H + 1)), N = new Int32Array((W + 1) * (H + 1));
+  for (let j = 0; j < H; j++) { let rs = 0, rn = 0; for (let i = 0; i < W; i++) { const k = j * W + i; rs += sum[k]; rn += cnt[k]; const q = (j + 1) * (W + 1) + i + 1; S[q] = S[q - W - 1] + rs; N[q] = N[q - W - 1] + rn; } }
+  const mean = new Float32Array(W * H).fill(NaN), frac = new Float32Array(W * H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const i0 = Math.max(0, i - R), i1 = Math.min(W, i + R + 1), j0 = Math.max(0, j - R), j1 = Math.min(H, j + R + 1);
+    const a = j0 * (W + 1) + i0, b = j0 * (W + 1) + i1, c = j1 * (W + 1) + i0, d = j1 * (W + 1) + i1;
+    const n = N[d] - N[b] - N[c] + N[a], tot = (i1 - i0) * (j1 - j0);
+    frac[j * W + i] = n / tot; if (n) mean[j * W + i] = (S[d] - S[b] - S[c] + S[a]) / n;
+  }
+  return {mean, frac};
+}
+async function detectFeatures() {
+  featLayer.clearLayers();
+  const mode = $('feat').value;
+  if (mode === 'none' || !IDX) { fhint(''); return; }
+  if (map.getZoom() < 12) { fhint('Avvicina la mappa (zoom 12 o più) per vedere secche, buche e cigli.'); return; }
+  const tok = ++featTok, b = map.getBounds(), PAD = 9;
+  const [x0, yN] = mercOf(b.getNorth(), b.getWest()), [x1, yS] = mercOf(b.getSouth(), b.getEast());
+  const gx0 = Math.max(0, Math.floor((x0 - IDX.X0) / F) - PAD), gy0 = Math.max(0, Math.floor((IDX.Y0 - yN) / F) - PAD);
+  const W = Math.floor((x1 - IDX.X0) / F) + PAD - gx0 + 1, H = Math.floor((IDX.Y0 - yS) / F) + PAD - gy0 + 1;
+  if (W * H > 900 * 900) { fhint('Zona troppo grande: avvicina la mappa.'); return; }
+  fhint('Cerco secche, buche e cigli…');
+  let dep; try { dep = await getWindow('f', gx0, gy0, W, H, 1); } catch { fhint(''); return; }
+  if (tok !== featTok) return;
+  const n = W * H, sm = new Float32Array(n), sum = new Float32Array(n), cnt = new Uint8Array(n);
+  for (let k = 0; k < n; k++) if (!isNaN(dep[k])) { sum[k] = dep[k]; cnt[k] = 1; }
+  const small = boxMean(sum, cnt, W, H, 1), big = boxMean(sum, cnt, W, H, 8);
+  for (let k = 0; k < n; k++) sm[k] = small.frac[k] > 0.99 ? small.mean[k] : NaN;
+  const lat = unmerc(0, IDX.Y0 - (gy0 + H / 2) * F)[0], ground = F * Math.cos(lat * Math.PI / 180);
+  const cand = {secca: [], buca: [], ciglio: []};
+  const R7 = 3;
+  for (let j = PAD - 2; j < H - PAD + 2; j++) for (let i = PAD - 2; i < W - PAD + 2; i++) {
+    if (j < R7 || i < R7 || j >= H - R7 || i >= W - R7) continue;
+    const k = j * W + i, v = sm[k]; if (isNaN(v) || big.frac[k] < 0.8) continue;
+    const bpi = v - big.mean[k], thr = 3 + 0.04 * big.mean[k];
+    let isMin = true, isMax = true;
+    for (let dj = -R7; dj <= R7 && (isMin || isMax); dj++) for (let di = -R7; di <= R7; di++) { const u = sm[(j + dj) * W + i + di]; if (isNaN(u)) { isMin = isMax = false; break; } if (u < v) isMin = false; if (u > v) isMax = false; }
+    if (bpi < -thr && isMin && v > 4) cand.secca.push([-bpi, i, j, v, big.mean[k]]);
+    else if (bpi > thr && isMax) cand.buca.push([bpi, i, j, v, big.mean[k]]);
+    const a = sm[k + 1], c = sm[k - 1], d = sm[k + W], e = sm[k - W];
+    if (!(isNaN(a) || isNaN(c) || isNaN(d) || isNaN(e)) && v > 40 && v < 700) {
+      const slope = Math.atan(Math.hypot((a - c) / (2 * ground), (d - e) / (2 * ground))) * 180 / Math.PI;
+      if (slope >= 15) {
+        let top = true; for (let dj = -R7; dj <= R7 && top; dj++) for (let di = -R7; di <= R7; di++) { const u = sm[(j + dj) * W + i + di], u1 = sm[(j + dj) * W + i + di + 1], u2 = sm[(j + dj + 1) * W + i + di]; if (isNaN(u) || isNaN(u1) || isNaN(u2)) continue; if (Math.atan(Math.hypot((u1 - u) / ground, (u2 - u) / ground)) * 180 / Math.PI > slope + 0.01) { top = false; break; } }
+        if (top) cand.ciglio.push([slope, i, j, v, slope]);
+      }
+    }
+  }
+  const out = [];
+  for (const kind of Object.keys(cand)) {
+    if (mode !== 'all' && mode !== kind) continue;
+    const gap = kind === 'ciglio' ? 10 : 6, acc = [];
+    for (const c of cand[kind].sort((p, q) => q[0] - p[0])) {
+      if (acc.length >= 60) break;
+      if (acc.every(a => Math.hypot(a[1] - c[1], a[2] - c[2]) > gap)) acc.push(c);
+    }
+    acc.forEach(c => out.push([kind, ...c]));
+  }
+  for (const [kind, str, i, j, v, ref] of out) {
+    const [la, lo] = unmerc(IDX.X0 + (gx0 + i) * F, IDX.Y0 - (gy0 + j) * F);
+    if (!b.contains([la, lo])) continue;
+    const f = FEAT[kind];
+    const box = document.createElement('div'); box.className = 'pop';
+    const t = document.createElement('b'); t.textContent = f[0] + ' · ' + Math.round(v) + ' m'; box.append(t);
+    const d = document.createElement('div'); d.className = 'small';
+    d.textContent = kind === 'ciglio' ? 'Pendenza circa ' + Math.round(ref) + '°' : (kind === 'secca' ? 'Più alta di circa ' : 'Più bassa di circa ') + Math.round(Math.abs(v - ref)) + ' m rispetto all\'intorno'; box.append(d);
+    const bt = document.createElement('button'); bt.textContent = 'Salva come spot';
+    bt.onclick = async () => { map.closePopup(); await put('spots', {id: uid(), lat: la, lon: lo, name: f[0] + ' ' + Math.round(v) + ' m', note: 'Trovata dall\'analisi della carta', icon: f[4], created: Date.now()}); draw(); };
+    box.append(bt);
+    L.marker([la, lo], {icon: L.divIcon({className: '', html: `<div class="fm"><svg viewBox="0 0 24 24" fill="${f[1]}" stroke="#fff" stroke-width="1.5">${f[3]}</svg></div>`, iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -10]})}).bindPopup(box).addTo(featLayer);
+  }
+  fhint(out.length ? '' : 'Nessun rilievo evidente in quest\'area.');
+}
+$('feat').onchange = detectFeatures;
+map.on('moveend', () => { clearTimeout(featTimer); featTimer = setTimeout(detectFeatures, 700); });
+
+// ---------- pesca ----------
+function sunTimes(date, lat, lon) { // algoritmo NOAA semplificato
+  const rad = Math.PI / 180, d0 = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12));
+  const jd = d0.getTime() / 86400000 + 2440587.5, n = jd - 2451545.0 + 0.0008;
+  const Js = n - lon / 360, M = (357.5291 + 0.98560028 * Js) % 360, Cc = 1.9148 * Math.sin(M * rad) + 0.02 * Math.sin(2 * M * rad) + 0.0003 * Math.sin(3 * M * rad);
+  const lam = (M + Cc + 180 + 102.9372) % 360, Jt = 2451545.0 + Js + 0.0053 * Math.sin(M * rad) - 0.0069 * Math.sin(2 * lam * rad);
+  const dec = Math.asin(Math.sin(lam * rad) * Math.sin(23.44 * rad)), ha = Math.acos((Math.sin(-0.833 * rad) - Math.sin(lat * rad) * Math.sin(dec)) / (Math.cos(lat * rad) * Math.cos(dec))) / rad;
+  const toD = j => new Date((j - 2440587.5) * 86400000);
+  return {rise: toD(Jt - ha / 360), set: toD(Jt + ha / 360)};
+}
+const hm = d => d.toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'});
+async function fishWindows() {
+  const p = refPoint(), st = sunTimes(new Date(), p.lat, p.lon), mo = moonInfo(new Date()), H = 3600000;
+  const w = (a, b) => hm(new Date(a)) + '–' + hm(new Date(b));
+  let html = `Alba ${hm(st.rise)}, tramonto ${hm(st.set)}.<br><b>Mattina:</b> ${w(st.rise - H, +st.rise + 1.5 * H)}<br><b>Sera:</b> ${w(st.set - 1.5 * H, +st.set + H)}<br>${mo.name}, ${Math.round(mo.ill * 100)}% illuminata.`;
+  $('fwin').innerHTML = html + '<br><span id="fpr">Pressione: carico…</span><br><span class="small">Alba e tramonto sono le ore in cui molti pescatori trovano più attività: è una regola pratica, non una garanzia.</span>';
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(3)}&longitude=${p.lon.toFixed(3)}&hourly=pressure_msl&past_days=1&forecast_days=1&timezone=auto`).then(x => x.json());
+    const t = r.hourly.time, v = r.hourly.pressure_msl, now = Date.now(); let i = t.findIndex(s => new Date(s).getTime() > now) - 1; if (i < 3) i = v.length - 1;
+    const tr = v[i] - v[i - 3];
+    $('fpr').textContent = 'Pressione ' + Math.round(v[i]) + ' hPa, ' + (tr > 0.5 ? 'in aumento' : tr < -0.5 ? 'in calo' : 'stabile') + ' (' + (tr > 0 ? '+' : '') + tr.toFixed(1) + ' in 3 ore).';
+  } catch { $('fpr').textContent = 'Pressione non disponibile senza rete.'; }
+}
+const calcLine = () => { const d = +$('cdep').value, a = Math.min(75, Math.max(0, +$('cang').value)); $('cout').textContent = d > 0 ? Math.round(d / Math.cos(a * Math.PI / 180)) + ' m di lenza' : ''; };
+['cdep', 'cang'].forEach(i => $(i).oninput = calcLine);
+let fishSpots = [];
+async function renderFish() {
+  if (!db) return;
+  calcLine(); fishWindows();
+  fishSpots = (await all('spots')).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it'));
+  $('csp2').innerHTML = '<option value="">Posizione attuale o centro mappa</option>' + fishSpots.map(s => `<option value="${esc(s.id)}">${esc(s.name || 'Spot')}</option>`).join('');
+  const cs = (await all('catches')).sort((a, b) => b.ts - a.ts);
+  const sp = [...new Set(cs.map(c => c.species).filter(Boolean))].sort();
+  const cur = $('cflt').value; $('cflt').innerHTML = '<option value="">Tutte le specie</option>' + sp.map(x => `<option>${esc(x)}</option>`).join(''); $('cflt').value = sp.includes(cur) ? cur : '';
+  const list = cs.filter(c => !$('cflt').value || c.species === $('cflt').value);
+  const kg = list.reduce((a, c) => a + (c.kg || 0), 0), bySpot = {}; list.forEach(c => { const k = c.spotName || 'fuori spot'; bySpot[k] = (bySpot[k] || 0) + 1; });
+  const top = Object.entries(bySpot).sort((a, b) => b[1] - a[1])[0];
+  $('csum').textContent = list.length ? list.length + ' catture, ' + kg.toFixed(1) + ' kg' + (top ? ' · luogo migliore: ' + top[0] + ' (' + top[1] + ')' : '') : 'Nessuna cattura registrata.';
+  const box = $('clist'); box.textContent = '';
+  for (const c of list) {
+    const e = document.createElement('div'); e.className = 'catch';
+    const b = document.createElement('b'); b.textContent = (c.species || 'Cattura') + (c.kg ? ' · ' + c.kg + ' kg' : '') + (c.cm ? ' · ' + c.cm + ' cm' : ''); e.append(b);
+    const m = document.createElement('div'); m.className = 'small'; m.textContent = new Date(c.ts).toLocaleString('it-IT') + (c.spotName ? ' · ' + c.spotName : '') + (c.depth ? ' · ' + c.depth + ' m' : '') + (c.bait ? ' · ' + c.bait : '') + (c.note ? ' · ' + c.note : ''); e.append(m);
+    const x = document.createElement('button'); x.textContent = 'Elimina'; x.onclick = async () => { if (confirm('Eliminare questa cattura?')) { await req(store('catches', 'readwrite').delete(c.id)); renderFish(); } }; e.append(x);
+    box.append(e);
+  }
+}
+$('cflt').onchange = renderFish;
+$('csave').onclick = async () => {
+  const sid = $('csp2').value, sp = fishSpots.find(s => s.id === sid), p = sp ? {lat: sp.lat, lon: sp.lon} : refPoint();
+  if (!$('csp').value.trim()) { alert('Scrivi la specie.'); return; }
+  const d = $('cdp').value !== '' ? +$('cdp').value : (depthAt(p.lat, p.lon) != null ? Math.round(depthAt(p.lat, p.lon)) : null);
+  await put('catches', {id: uid(), ts: Date.now(), species: $('csp').value.trim(), kg: $('ckg').value ? +$('ckg').value : null, cm: $('ccm').value ? +$('ccm').value : null, depth: d, bait: $('cbt').value.trim(), note: $('cnt').value.trim(), spotId: sp ? sp.id : null, spotName: sp ? sp.name : '', lat: p.lat, lon: p.lon});
+  ['csp', 'ckg', 'ccm', 'cdp', 'cbt', 'cnt'].forEach(i => $(i).value = ''); renderFish();
+};
+$('cexp').onclick = async () => {
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const rows = (await all('catches')).sort((a, b) => a.ts - b.ts).map(c => [new Date(c.ts).toISOString(), c.species, c.kg, c.cm, c.depth, c.spotName, c.bait, c.note, c.lat, c.lon].map(q).join(','));
+  save('catture.csv', 'data,specie,kg,cm,profondita_m,spot,esca,note,lat,lon\n' + rows.join('\n'), 'text/csv');
+};
+
 // ---------- vista 3D (da una baia a tutta Italia) ----------
 let T = null;
 const loadScript = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('script non caricato')); document.head.append(s); });
@@ -1005,6 +1199,7 @@ async function build3d(first) {
       pos[k * 3] = gox + i * step - V.cx; pos[k * 3 + 2] = V.cy - (goy - j * step);
       if (!isNaN(dep[k])) { const cc = colorAt(dep[k], o); col[k * 3] = cc[0] / 255; col[k * 3 + 1] = cc[1] / 255; col[k * 3 + 2] = cc[2] / 255; }
     }
+    const base = Float32Array.from(col);
     const idx = [], ok = q => !isNaN(dep[q]);
     for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
       const a = j * cols + i, bq = a + 1, c = a + cols, d = c + 1;
@@ -1014,8 +1209,8 @@ async function build3d(first) {
     if (T.mesh) { T.scene.remove(T.mesh); T.geom.dispose(); }
     const geom = new THREE.BufferGeometry();
     geom.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geom.setAttribute('color', new THREE.BufferAttribute(col, 3)); geom.setIndex(idx);
-    Object.assign(T, {dep, level, hi: hi === -Infinity ? 100 : hi, span: side, geom, pos, mesh: new THREE.Mesh(geom, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide}))});
-    T.scene.add(T.mesh); applyY();
+    Object.assign(T, {base, col, cols, rows, step, gox, goy, lo, dep, level, hi: hi === -Infinity ? 100 : hi, span: side, geom, pos, mesh: new THREE.Mesh(geom, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide}))});
+    T.scene.add(T.mesh); applyContrast(); rebuildOverlays3d(); applyY();
     if (first) {
       T.cam.near = side / 2000; T.cam.far = side * 12; T.cam.updateProjectionMatrix();
       T.cam.position.set(0, side * 0.5, side * 0.8); T.ctl.target.set(0, 0, 0);
@@ -1026,11 +1221,55 @@ async function build3d(first) {
   } catch (e) { $('v3dmsg').textContent = 'Dati non caricati: ' + e.message; }
   finally { if (T) T.busy = false; }
 }
+function applyContrast() {
+  const t = T; if (!t || !t.base) return; const k = +$('c3').value;
+  for (let q = 0; q < t.base.length; q++) t.col[q] = Math.min(1, Math.max(0, 0.5 + (t.base[q] - 0.5) * k));
+  t.geom.attributes.color.needsUpdate = true;
+}
+const SEGS = {1: [[3, 0]], 2: [[0, 1]], 3: [[3, 1]], 4: [[1, 2]], 5: [[3, 0], [1, 2]], 6: [[0, 2]], 7: [[3, 2]], 8: [[2, 3]], 9: [[0, 2]], 10: [[0, 1], [2, 3]], 11: [[1, 2]], 12: [[1, 3]], 13: [[0, 1]], 14: [[0, 3]]};
+function rebuildOverlays3d() {
+  const t = T; if (!t || !t.dep) return;
+  if (t.isoLines) { t.scene.remove(t.isoLines); t.isoLines.geometry.dispose(); t.isoLines = null; }
+  if (t.gridGroup) { t.scene.remove(t.gridGroup); t.gridGroup = null; }
+  const {dep, cols, rows, step, gox, goy} = t, ist = +$('i3').value;
+  if (ist > 0 && isFinite(t.lo)) {
+    const xs = [], ds = [], MAX = 150000;
+    const w = (x, y) => [gox + x * step - V.cx, V.cy - (goy - y * step)];
+    outer: for (let L = Math.ceil(Math.max(t.lo, 1) / ist) * ist; L <= t.hi; L += ist) {
+      for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
+        const a = dep[j * cols + i], b = dep[j * cols + i + 1], c = dep[(j + 1) * cols + i + 1], d = dep[(j + 1) * cols + i];
+        if (isNaN(a) || isNaN(b) || isNaN(c) || isNaN(d)) continue;
+        const cs = (a > L ? 1 : 0) | (b > L ? 2 : 0) | (c > L ? 4 : 0) | (d > L ? 8 : 0), sg = SEGS[cs]; if (!sg) continue;
+        const pt = e => e === 0 ? [i + (L - a) / (b - a), j] : e === 1 ? [i + 1, j + (L - b) / (c - b)] : e === 2 ? [i + (L - d) / (c - d), j + 1] : [i, j + (L - a) / (d - a)];
+        for (const [e1, e2] of sg) { const p1 = w(...pt(e1)), p2 = w(...pt(e2)); xs.push(p1[0], p1[1], p2[0], p2[1]); ds.push(L, L); }
+        if (ds.length > MAX) { $('v3dmsg').textContent += ' Troppe isobate: scegli un intervallo più largo.'; break outer; }
+      }
+    }
+    const pos = new Float32Array(ds.length * 3);
+    for (let q = 0; q < ds.length; q++) { pos[q * 3] = xs[q * 2]; pos[q * 3 + 2] = xs[q * 2 + 1]; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    t.isoD = Float32Array.from(ds);
+    t.isoLines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.75}));
+    t.scene.add(t.isoLines);
+  }
+  const gs = +$('g3').value;
+  if (gs > 0) {
+    t.gridGroup = new THREE.Group();
+    for (let L = gs, n = 0; L <= t.hi && n < 14; L += gs, n++) {
+      const gh = new THREE.GridHelper(V.side, 10, 0x9fe8ff, 0x9fe8ff); gh.material.transparent = true; gh.material.opacity = 0.35; gh.material.depthWrite = false;
+      gh.userData.d = L; t.gridGroup.add(gh);
+      const sp = label3d('-' + L + ' m', '#9fe8ff'); sp.scale.set(V.side * 0.09, V.side * 0.0225, 1); sp.position.set(-V.side / 2, 0, -V.side / 2); sp.userData.d = L; t.gridGroup.add(sp);
+    }
+    t.scene.add(t.gridGroup);
+  }
+}
 function applyY() {
   const t = T, k = kyOf();
   for (let q = 0; q < t.dep.length; q++) t.pos[q * 3 + 1] = isNaN(t.dep[q]) ? 0 : -t.dep[q] * k;
   t.geom.attributes.position.needsUpdate = true; t.geom.computeVertexNormals(); t.geom.computeBoundingSphere(); t.geom.computeBoundingBox();
   t.group.children.forEach(m => { if (m.userData.d != null) m.position.y = -m.userData.d * k + (m.userData.lift || 0); });
+  if (t.isoLines) { const p = t.isoLines.geometry.attributes.position, lift = V.side * 0.0012; for (let q = 0; q < t.isoD.length; q++) p.array[q * 3 + 1] = -t.isoD[q] * k + lift; p.needsUpdate = true; t.isoLines.geometry.computeBoundingSphere(); }
+  if (t.gridGroup) t.gridGroup.children.forEach(m => { m.position.y = -m.userData.d * k; if (m.isSprite) { m.position.x = -V.side / 2; m.position.z = -V.side / 2; } });
 }
 const label3d = (text, color) => {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const g = cv.getContext('2d');
@@ -1087,6 +1326,9 @@ $('p3u').onclick = () => pan3d(1, 0); $('p3d').onclick = () => pan3d(-1, 0); $('
 $('z3i').onclick = () => zoomWin(0.6); $('z3o').onclick = () => zoomWin(1.7);
 $('v3sync').onclick = () => open3d();
 $('ex3').oninput = () => { if (T && T.geom) applyY(); };
+$('c3').oninput = applyContrast;
+$('i3').onchange = $('g3').onchange = () => { rebuildOverlays3d(); if (T && T.geom) applyY(); };
+$('v3o').onclick = () => { $('v3opt').hidden = !$('v3opt').hidden; };
 $('v3dto').onclick = () => { if (!V) return; const c = T ? T.ctl.target : {x: 0, z: 0}; const [lat, lon] = unmerc(V.cx + c.x, V.cy - c.z); const side = V.side; close3d(); map.setView([lat, lon], Math.max(5, Math.min(16, Math.round(Math.log2(40075016 * Math.cos(lat * Math.PI / 180) / (side * 0.9)))))); };
 $('b3d').onclick = open3d;
 $('v3dclose').onclick = () => close3d();
